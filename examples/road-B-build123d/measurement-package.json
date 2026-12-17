@@ -1,0 +1,408 @@
+{
+  "schema_version": "stl-reverse-cad.measurement.v1",
+  "created_utc": "2026-12-17T08:45:01+00:00",
+  "reference": {
+    "path": "road-B 参考 STL（示例未附带；请用与 SHA-256 一致的源文件）",
+    "sha256": "7e5b79547008cd6b1999c6e22717c8a6858ebea380fd1c1a87a2650c3ed69f96",
+    "bytes": 479684,
+    "units": "mm (assumed; STL carries no units)",
+    "summary": {
+      "bounds": [
+        [
+          702.4000244140625,
+          96.0,
+          -2.6020852139652106e-15
+        ],
+        [
+          782.4000244140625,
+          160.0,
+          12.0
+        ]
+      ],
+      "extents": [
+        80.0,
+        64.0,
+        12.000000000000002
+      ],
+      "center": [
+        742.4000244140625,
+        128.0,
+        5.999999999999999
+      ],
+      "volume": 47906.422059349774,
+      "area": 13622.149902363624,
+      "faces": 9592,
+      "vertices": 4798,
+      "watertight": true,
+      "winding_consistent": true
+    },
+    "element_checks": {
+      "faces_area_lt_1e-6": 0,
+      "faces_area_lt_1e-4": 0,
+      "edges_length_lt_1e-4": 0,
+      "edges_length_lt_1e-3": 0
+    },
+    "connected_components": 1,
+    "solid_components": 1,
+    "sliver_components": 0,
+    "component_volumes": [
+      47906.4221
+    ],
+    "component_warning": null
+  },
+  "scope": {
+    "part_name": "Straight FemaleFemale Single Lane Road (B)",
+    "include": [
+      "80 × 64 底板",
+      "左右 female 锁孔",
+      "上下各 12 mm 宽、3 mm 高导轨",
+      "外轮廓 R1.5 平面圆角",
+      "底面/导轨顶/锁孔顶圆角",
+      "底面 © CreatorPaul 刻字（深 1 mm）"
+    ],
+    "exclude": [],
+    "notes": [
+      "坐标保持源 STL 参考系；SolidCraft 试点直接在该坐标系中建模。",
+      "数值来自 mesh_inspect.py / mesh_sections.py 的测量；拟合半径的残差见原始截面分析。",
+      "底面刻字通过 engraving-loops.json（从参考 STL z=1 刻字地板层追踪的 19 条闭环）建模，深 1 mm；完整件试点已建刻字并通过验收。"
+    ]
+  },
+  "feature_levels": {
+    "major": [
+      {
+        "z": 0.0,
+        "area": 4061.4554,
+        "faces": 1007,
+        "major": true
+      },
+      {
+        "z": 1.0,
+        "area": 154.181,
+        "faces": 869,
+        "major": true
+      },
+      {
+        "z": 9.0,
+        "area": 2683.7357,
+        "faces": 138,
+        "major": true
+      },
+      {
+        "z": 12.0,
+        "area": 1386.0,
+        "faces": 4,
+        "major": true
+      }
+    ],
+    "all_count": 4,
+    "suggested_section_heights": [
+      0.5,
+      5.0,
+      10.5
+    ]
+  },
+  "sections": [
+    {
+      "axis": "z",
+      "at": 3.123,
+      "net_area": 4746.0236,
+      "polygon_count": 1,
+      "hole_count": 0,
+      "polygons": [
+        {
+          "outer": {
+            "area": 4746.0236,
+            "bbox_uv": [
+              702.4,
+              782.4,
+              96.0,
+              160.0
+            ],
+            "points": 326
+          },
+          "holes": []
+        }
+      ]
+    },
+    {
+      "axis": "z",
+      "at": 9.5,
+      "net_area": 1916.0188,
+      "polygon_count": 2,
+      "hole_count": 0,
+      "polygons": [
+        {
+          "outer": {
+            "area": 958.0094,
+            "bbox_uv": [
+              702.4,
+              782.4,
+              148.0,
+              160.0
+            ],
+            "points": 64
+          },
+          "holes": []
+        },
+        {
+          "outer": {
+            "area": 958.0094,
+            "bbox_uv": [
+              702.4,
+              782.4,
+              96.0,
+              108.0
+            ],
+            "points": 64
+          },
+          "holes": []
+        }
+      ]
+    },
+    {
+      "axis": "z",
+      "at": 11.5,
+      "net_area": 1774.7748,
+      "polygon_count": 2,
+      "hole_count": 0,
+      "polygons": [
+        {
+          "outer": {
+            "area": 887.3876,
+            "bbox_uv": [
+              702.7903,
+              782.0098,
+              148.3911,
+              159.608
+            ],
+            "points": 101
+          },
+          "holes": []
+        },
+        {
+          "outer": {
+            "area": 887.3873,
+            "bbox_uv": [
+              702.7903,
+              782.0098,
+              96.3911,
+              107.608
+            ],
+            "points": 101
+          },
+          "holes": []
+        }
+      ]
+    }
+  ],
+  "features": [
+    {
+      "id": "F001",
+      "name": "总长 X",
+      "value": 80.0,
+      "unit": "mm",
+      "status": "measured",
+      "method": "bbox",
+      "source": "reference summary extents X",
+      "confidence": "high",
+      "tolerance": 0.05
+    },
+    {
+      "id": "F002",
+      "name": "总宽 Y",
+      "value": 64.0,
+      "unit": "mm",
+      "status": "measured",
+      "method": "bbox",
+      "source": "reference summary extents Y",
+      "confidence": "high",
+      "tolerance": 0.05
+    },
+    {
+      "id": "F003",
+      "name": "总高 Z",
+      "value": 12.0,
+      "unit": "mm",
+      "status": "measured",
+      "method": "bbox",
+      "source": "reference summary extents Z",
+      "confidence": "high",
+      "tolerance": 0.05
+    },
+    {
+      "id": "F004",
+      "name": "底板高度",
+      "value": 9.0,
+      "unit": "mm",
+      "status": "measured",
+      "method": "z_level",
+      "source": "main horizontal levels 0/1/9/12; base top z=9",
+      "confidence": "high",
+      "tolerance": 0.01,
+      "maps_to": [
+        "base_h"
+      ]
+    },
+    {
+      "id": "F005",
+      "name": "导轨高度",
+      "value": 3.0,
+      "unit": "mm",
+      "status": "derived",
+      "method": "z_level_difference",
+      "source": "rail top z=12 minus base top z=9",
+      "confidence": "high",
+      "tolerance": 0.01,
+      "maps_to": [
+        "rail_h"
+      ]
+    },
+    {
+      "id": "F006",
+      "name": "导轨宽度",
+      "value": 12.0,
+      "unit": "mm",
+      "status": "measured",
+      "method": "section_bbox",
+      "source": "sections z=9.5: rails y 96..108 and 148..160",
+      "confidence": "high",
+      "tolerance": 0.01
+    },
+    {
+      "id": "F007",
+      "name": "底板外轮廓圆角半径",
+      "value": 1.5,
+      "unit": "mm",
+      "status": "fitted",
+      "method": "arc_fit",
+      "source": "z=3.123 outer corner arcs; fit residual ~0.001-0.002 mm",
+      "confidence": "high",
+      "tolerance": 0.02,
+      "maps_to": [
+        "plan_radius"
+      ]
+    },
+    {
+      "id": "F008",
+      "name": "锁孔头部半径",
+      "value": 6.75,
+      "unit": "mm",
+      "status": "fitted",
+      "method": "circle_fit",
+      "source": "z=3.123 left/right keyhole head arcs; residual ~0 mm",
+      "confidence": "high",
+      "tolerance": 0.01
+    },
+    {
+      "id": "F009",
+      "name": "左锁孔头部中心",
+      "value": [
+        714.4,
+        128.0
+      ],
+      "unit": "mm",
+      "status": "fitted",
+      "method": "circle_fit",
+      "source": "z=3.123 left keyhole circle fit",
+      "confidence": "high",
+      "tolerance": 0.02
+    },
+    {
+      "id": "F010",
+      "name": "右锁孔头部中心",
+      "value": [
+        770.4,
+        128.0
+      ],
+      "unit": "mm",
+      "status": "fitted",
+      "method": "circle_fit",
+      "source": "z=3.123 right keyhole circle fit",
+      "confidence": "high",
+      "tolerance": 0.02
+    },
+    {
+      "id": "F011",
+      "name": "锁孔槽宽",
+      "value": 7.5,
+      "unit": "mm",
+      "status": "measured",
+      "method": "section_edges",
+      "source": "z=3.123 slot lines y=124.25 and 131.75",
+      "confidence": "high",
+      "tolerance": 0.01
+    },
+    {
+      "id": "F012",
+      "name": "锁孔口部圆角半径",
+      "value": 1.5,
+      "unit": "mm",
+      "status": "fitted",
+      "method": "arc_fit",
+      "source": "z=3.123 mouth corner arcs; fit residual ~0.002 mm",
+      "confidence": "high",
+      "tolerance": 0.02
+    },
+    {
+      "id": "F013",
+      "name": "底面/导轨顶/锁孔顶圆角半径",
+      "value": 1.49,
+      "unit": "mm",
+      "status": "fitted",
+      "method": "arc_fit",
+      "source": "top/bottom round fit; nominal may be 1.5 mm (STL shows 1.49 due to export/modeling).",
+      "confidence": "medium",
+      "tolerance": 0.02,
+      "maps_to": [
+        "edge_r"
+      ],
+      "notes": "建模样值与参考可能有 0.01 mm 的半径差，需在验收中报告。"
+    },
+    {
+      "id": "F014",
+      "name": "底面刻字深度",
+      "value": 1.0,
+      "unit": "mm",
+      "status": "measured",
+      "method": "z_level",
+      "source": "z=1 floor plane; engraving region",
+      "confidence": "high",
+      "tolerance": 0.02,
+      "notes": "已建模：engraving-loops.json 闭环按 1 mm 深切出。"
+    },
+    {
+      "id": "F015",
+      "name": "底面刻字层面积",
+      "value": 154.181,
+      "unit": "mm²",
+      "status": "measured",
+      "method": "z_level_area",
+      "source": "z=1 horizontal floor area in the engraving region",
+      "confidence": "high",
+      "notes": "用于核对刻字范围；完整件试点已包含刻字。"
+    }
+  ],
+  "features_guide": "features 已按测量结果填写；F013 为拟合值（名义可能为 1.5 mm），F014/F015 的刻字已在完整件试点中建模。",
+  "acceptance": {
+    "units": "mm",
+    "reference_frame_preserved": true,
+    "bbox_abs_tol_mm": 0.1,
+    "volume_rel_tol": 0.005,
+    "section_iou_min": 0.995,
+    "surface_samples_per_direction": 100000,
+    "surface_mean_max_mm": 0.01,
+    "surface_p99_max_mm": 0.05,
+    "outlier_requires_localization_above_mm": 0.05,
+    "notes": "默认值是通用目标；具体零件按任务给定容差覆盖。超过 0.05 mm 的 max 必须定位并解释。"
+  },
+  "plane_axes": [
+    "x",
+    "y"
+  ],
+  "notes": [
+    "features 表是建模参数和验收的单一事实来源；不要把未经验证的拟合值写成 measured。",
+    "此包记录参考数据，不生成特征树；建模和设计意图判断仍由 build123d/SolidCraft 侧的 agent 完成。",
+    "参数映射：base_h、rail_h、edge_r 直接由 F004/F005/F013 驱动；其余几何使用 F001-F012。",
+    "完整件试点已建刻字并通过验收：体积 +0.0197%，100k 采样平均 0.0012 mm（SolidCraft）与 0.0017 mm（build123d）。"
+  ]
+}

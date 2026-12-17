@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""从测量包生成 PETg 道路 B 零件的 SolidCraft 命令脚本。
+"""从测量包生成 PETg 道路 B 零件的 SolidCraft 命令脚本（含底面刻字）。
 
-所有几何尺寸从同目录的 measurement-package.json 的 features 表读取；坐标保持源 STL
-坐标系（mm）。本示例故意不建底面刻字，刻字已在测量包的 scope.exclude 中记录，验收时
-按同一个盒排除。
+所有几何尺寸从同目录 measurement-package.json 的 features 表读取；坐标保持源 STL
+坐标系（mm）。底面刻字轮廓来自 engraving-loops.json（从参考 STL z=1 刻字地板层追踪的
+19 条闭环），按 1 mm 深切成。本示例即完整件试点：不排除任何特征。
 """
 import json, math
 from pathlib import Path
@@ -97,6 +97,13 @@ class Script:
         self.add("sketch.rectangle.two_point", p0=[x0, y0], p1=[x1, y1])
         self.add("sketch.finish", name=name)
 
+    def sketch_polylines(self, name, loops):
+        self.add("sketch.create", plane="XY", name=name)
+        for loop in loops:
+            pts = [[round(float(x), 5), round(float(y), 5)] for x, y in loop]
+            self.add("sketch.line", points=pts, closed=True, infer=False)
+        self.add("sketch.finish", name=name)
+
     def extrude(self, name, sketch, distance, start=0.0, operation="new", body_name=None, targets=None):
         params = {"sketch": sketch, "distance": distance, "start_offset": start, "operation": operation, "name": name}
         if body_name:
@@ -141,6 +148,13 @@ def build():
     s.add("solid.fillet", body="Road", faces=[[CX, CY, 0.0]], radius="edge_r", name="Underside round")
     s.add("solid.fillet", body="Road", faces=[[CX, Y0 + RAIL_W / 2, BASE_H + RAIL_H]], radius="edge_r", name="Lower rail top round")
     s.add("solid.fillet", body="Road", faces=[[CX, Y1 - RAIL_W / 2, BASE_H + RAIL_H]], radius="edge_r", name="Upper rail top round")
+
+    # 底面刻字：从参考 STL z=1 刻字地板层追踪的闭环，向底板内切 1 mm。
+    _loops = json.loads((HERE / "engraving-loops.json").read_text())
+    all_loops = [g["outer"] for g in _loops["glyphs"]] + [h for g in _loops["glyphs"] for h in g["holes"]]
+    s.sketch_polylines("CreatorPaul text", all_loops)
+    s.add("solid.extrude", sketch="CreatorPaul text", distance=str(_loops["depth"]), start_offset=0.0,
+          operation="cut", targets=["Road"], name="CreatorPaul engraving")
 
     # 锁孔顶部圆角。拾取点为 z=9 处的边/弧中点，由测量包中的锁孔几何计算。
     tangent_dx = math.sqrt(KEY_R**2 - SLOT_HALF**2)

@@ -57,25 +57,14 @@
       "左右 female 锁孔",
       "上下各 12 mm 宽、3 mm 高导轨",
       "外轮廓 R1.5 平面圆角",
-      "底面/导轨顶/锁孔顶圆角"
+      "底面/导轨顶/锁孔顶圆角",
+      "底面 © CreatorPaul 刻字（深 1 mm）"
     ],
-    "exclude": [
-      {
-        "feature": "底面 © CreatorPaul 刻字（深 1 mm）",
-        "reason": "SolidCraft 最小试点暂不建刻字；刻字已在单独的测量/建模工作中处理，验收时按包围盒从表面采样中排除。",
-        "box": [
-          711.4,
-          773.5,
-          104.84,
-          113.63,
-          -1.0,
-          2.0
-        ]
-      }
-    ],
+    "exclude": [],
     "notes": [
       "坐标保持源 STL 参考系；SolidCraft 试点直接在该坐标系中建模。",
-      "数值来自 mesh_inspect.py / mesh_sections.py 的测量；拟合半径的残差见原始截面分析。"
+      "数值来自 mesh_inspect.py / mesh_sections.py 的测量；拟合半径的残差见原始截面分析。",
+      "底面刻字通过 engraving-loops.json（从参考 STL z=1 刻字地板层追踪的 19 条闭环）建模，深 1 mm；完整件试点已建刻字并通过验收。"
     ]
   },
   "feature_levels": {
@@ -379,7 +368,7 @@
       "source": "z=1 floor plane; engraving region",
       "confidence": "high",
       "tolerance": 0.02,
-      "notes": "scope.exclude：试点的 SolidCraft 模型暂不建刻字。"
+      "notes": "已建模：engraving-loops.json 闭环按 1 mm 深切出。"
     },
     {
       "id": "F015",
@@ -390,10 +379,10 @@
       "method": "z_level_area",
       "source": "z=1 horizontal floor area in the engraving region",
       "confidence": "high",
-      "notes": "用于核对刻字范围；试点不含刻字。"
+      "notes": "用于核对刻字范围；完整件试点已包含刻字。"
     }
   ],
-  "features_guide": "features 已按测量结果填写；F013 为拟合值（名义可能为 1.5 mm），F014/F015 属于 scope.exclude 的刻字，不在本次 SolidCraft 试点模型中。",
+  "features_guide": "features 已按测量结果填写；F013 为拟合值（名义可能为 1.5 mm），F014/F015 的刻字已在完整件试点中建模。",
   "acceptance": {
     "units": "mm",
     "reference_frame_preserved": true,
@@ -413,7 +402,7 @@
   "notes": [
     "features 表是建模参数和验收的单一事实来源；不要把未经验证的拟合值写成 measured。",
     "此包记录参考数据，不生成特征树；建模和设计意图判断仍由 build123d/SolidCraft 侧的 agent 完成。",
-    "SolidCraft 最小试点：同一测量包用于生成命令脚本并在 SolidCraft 中建模；未建刻字，验收时按 scope.exclude 排除。",
-    "参数映射：base_h、rail_h、edge_r 直接由 F004/F005/F013 驱动；其余几何使用 F001-F012。"
+    "参数映射：base_h、rail_h、edge_r 直接由 F004/F005/F013 驱动；其余几何使用 F001-F012。",
+    "完整件试点已建刻字并通过验收：体积 +0.0197%，100k 采样平均 0.0012 mm（SolidCraft）与 0.0017 mm（build123d）。"
   ]
 }

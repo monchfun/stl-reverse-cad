@@ -80,13 +80,21 @@ Schema 在 [`schemas/measurement-package.schema.json`](schemas/measurement-packa
 
 ### SolidCraft
 
-- 从本 skill 的测量包生成检查过的 57 条命令脚本，在 SolidCraft 0.64.0 中重建同款 B 零件
-  （保留源坐标系、参数 `base_h / rail_h / edge_r`，1 个 B-rep 实体）；输出 STEP 经
-  `check_brep.py` 验证有效。
-- 在排除未建的底面刻字盒后，100k 双向表面平均 0.0013 mm、p99 0.0106 mm；截面
-  z=3.123/9.5/11.5 的 IoU 0.99993/0.99996/0.99796。未建刻字使总
-  体积约高 0.33%；锁孔口部的局部圆角差约 0.6 mm。详细记录见
+- 从本 skill 的测量包生成检查过的 79 条命令脚本，在 SolidCraft 0.64.0 中重建同款 B 零件
+  **完整件（含底面刻字）**：保留源坐标系、参数 `base_h / rail_h / edge_r`，1 个 B-rep 实体；
+  输出 STEP 经 `check_brep.py` 验证有效，体积 **47,915.8430 mm³（+0.0197%）**。
+- 100k 双向表面平均 **0.0012 mm**、p99 **0.0104 mm**、max 0.6147 mm（锁孔口部局部圆角）；
+  截面 z=3.123/9.5/11.5 的 IoU 0.99993/0.99996/0.99796。详细记录见
   [`references/solidcraft.md`](references/solidcraft.md)。
+- 同一测量包下 build123d 与 SolidCraft 的完整件体积差都在 +0.02% 左右，互为交叉验证。
+
+### 基准集与示例
+
+- [`benchmarks/`](benchmarks/)：111.stl 两个随机主体（A/B）的可复现测量包与抽样协议
+  （seed 20261217，22 个主体中抽 2/18）。
+- [`examples/road-B/`](examples/road-B/)：测量包 → SolidCraft 命令脚本 → 独立验收（完整件）。
+- [`examples/road-B-build123d/`](examples/road-B-build123d/)：同一测量包 → build123d 模型 →
+  独立验收（完整件）。
 
 ### 边界提醒
 
