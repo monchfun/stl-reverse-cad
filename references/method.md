@@ -163,6 +163,40 @@ Follow the `cad` skill's model contract. Practical rules specific to reconstruct
 - Use `bd.Face`/`Wire`/`Solid.extrude` or the project's existing patterns; keep the model
   deterministic. Label bodies. Export only after the final geometry is valid.
 
+## 2.5 Hand-off to Blender or another external modeller
+
+The measured form of an organic or dense part is often a section profile, not a handful of tidy
+parameters. Before a Blender (or Rhino/CAD) session:
+
+1. Run `export_reference.py` at feature levels and at heights chosen to follow topology changes.
+   The JSON carries the envelope, the major levels and the ordered outer/hole rings; `--svg-dir`
+   writes one reference sheet per slice. Raw rings are usable as Blender curves or loft guides;
+   line/arc fits in `mesh_sections.py` remain hypotheses.
+2. Add measured feature dimensions (hole centres/radii, slot widths, wall thickness, chimney
+   radius profiles and so on) with their source and confidence. A section at one height is not
+   a complete feature definition.
+3. Import the curves with `blender_import_reference.py` (scene units mm) or recreate them from
+   the JSON. Build component by component; stop lofts where topology changes. Do not loft the
+   largest outer loop through an open deck, window row or a merging superstructure.
+4. If the goal is a **finished watertight Blender mesh** and the source STL is available, an
+   optional reference-guided remesh (`blender_reference_remesh.py`: voxel remesh, shrinkwrap to
+   the source, triangulate, collapse-decimate, cleanup) is often the practical production route.
+   It is a dense, source-constrained retopology — not a feature tree, not editable quads, and not
+   a reconstruction from scalar measurements alone. Say so in the report. The Benchy test (voxel
+   0.15 mm + decimate 0.2) gave a 205,794-triangle watertight asset: extent error ≤0.005 mm,
+   volume +0.0247%, 14 feature-safe section IoU 0.9960–0.9999, 100k-samples mean 0.0018 mm,
+   p99 0.0484 mm, max 0.3169 mm localized at thin edges.
+5. Verify the Blender STL with `mesh_inspect.py` and `compare_mesh.py`; if the world frame is
+   preserved, use `--align none` rather than letting bbox alignment hide a missing flare. For
+   organic remeshes choose **feature-safe** heights; exact major feature planes can be
+   misleading (Benchy z=8.5 exact IoU 0.642 vs 0.99993/0.99455 at 8.4/8.6; z=24.611 0.987 vs
+   ~0.997 at 24.5/24.7). Report exact-plane values separately as diagnostics.
+6. State omitted features, simplifications and the retopology method. A reference-curve scene or
+   blockout is not a finished reverse-engineered model; a dense retopology is a finished mesh,
+   not a parametric feature reconstruction.
+
+See `references/blender.md` for the detailed workflow and the Benchy validation record.
+
 ## 3. Verify: three independent layers
 
 ### 3.1 B-rep level (`check_brep.py`, in the CAD kernel environment)
@@ -311,7 +345,9 @@ contain only seconds of geometry kernel work; label it honestly.
 - General freeform surfaces, organic shapes and scans: profile fitting and B-rep reconstruction
   may need splines, many sections or a different approach (remeshing, reverse-engineering tools);
   this skill's relative success is highest on prismatic/rounded mechanical parts. Verification of
-  a complex organic part is feasible and fast once a candidate exists.
+  a complex organic part is feasible and fast once a candidate exists. For a finished Blender
+  mesh, the optional reference-guided remesh helper uses the source surface and labels the result
+  as a dense retopology, not as recovered features.
 - Threads, gears, knurling, springs, sweeps, lofted transition surfaces and text: expect
   dedicated modelling and verification; do not approximate them silently with a simplified blob.
 - Optimisation of every parameter against millions of points: feasible but a different

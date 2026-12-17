@@ -43,6 +43,17 @@ A compact checklist. Each item has a symptom, why it happens, and what to do.
 - **Auto-suggested sections can hit busy layers.** On organic meshes, a midpoint such as z=0.15
   (just above the build plate) can have many holes/loops while z=15 is simpler. Choose explicit
   heights by inspecting the geometry; don't treat auto heights as authoritative.
+- **Validating at an exact feature plane.** On remeshed organic surfaces, a near-horizontal step
+  shifted by a fraction of a voxel can change polygon counts and IoU dramatically at a major
+  plane. In the finished Benchy, z=8.5 was an exact feature plane (IoU 0.642), while z=8.4 and
+  z=8.6 were 0.99993/0.99455; z=24.611 was 0.987 versus ~0.997 at 24.5/24.7. Choose feature-safe
+  heights for sign-off and report exact-plane values only as diagnostics.
+- **Voxel remesh cannot recreate topology it loses.** Shrinkwrap moves vertices to the source
+  surface but cannot add missing holes/edges. If voxel size is too coarse for a thin feature,
+  holes merge or details round over. Check the sections/topology against the source, and reduce
+  the voxel size or repair locally if a feature matters. Benchy's voxel 0.15 mm + decimate 0.2
+  final was watertight and accurate to mean 0.0018 mm, but its max 0.3169 mm remained at thin
+  step/edge features.
 - **Lofting through topology changes.** A section stack is a guide, not a sweeper. Where a solid
   hull becomes an open deck, a window row appears, or a cabin/roof merges, the outer loop count
   and correspondence change. Stop the loft at a stable zone, model the next component separately,

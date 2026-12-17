@@ -3,7 +3,7 @@ name: stl-reverse-cad
 description: Reverse-engineer an STL/mesh into measured dimensions, an accurate parametric CAD/STEP model and an independent verification report, and export raw measurement/section guides for downstream Blender or other modellers. Use for 从 STL 或网格反推精确尺寸、重建 STEP、Blender 测量交接、精度验证、截面/圆弧/圆角测量、组件体积与表面距离对比 (mesh-to-CAD reverse engineering, dimension recovery, reconstruction verification). Complements the cad skill; not for simple viewing, mesh repair, DFM or slicing.
 license: MIT
 metadata:
-  version: "1.3"
+  version: "1.4"
 ---
 
 # STL reverse engineering and verification
@@ -53,6 +53,13 @@ curves (tested with Blender 5.3 headless). Do not rely on line/arc fits for orga
 do not treat a loft across topology changes as the part. See
 [references/blender.md](references/blender.md) for the workflow, limits and the Benchy test
 record. The final Blender STL still comes back here for independent comparison.
+
+For an organic part where the source STL is available, a dense **reference-guided retopology**
+is often the practical production route: `scripts/blender_reference_remesh.py` (voxel remesh →
+shrinkwrap → triangulate → decimate → cleanup) produced a watertight 205,794-triangle Benchy at
+mean 0.0018 mm / p99 0.0484 mm. It is a reference-driven triangulated retopology, not a
+feature tree; say that explicitly, and validate at **feature-safe** section heights (exact major
+feature planes can be misleading for remeshed organic forms).
 
 ## Rules that prevent false confidence
 
@@ -125,8 +132,9 @@ reported by the skill tool; quote it because it can contain spaces). The five uv
 (`mesh_inspect`, `mesh_sections`, `export_reference`, `extract_components`, `compare_mesh`) carry
 PEP 723 dependency headers; run them with `uv run "$SKILL_DIR/scripts/<name>.py" ...` (or install
 those dependencies in an isolated environment). `check_brep.py` must run in the CAD kernel
-environment: `cad run "$SKILL_DIR/scripts/check_brep.py" ...`. The optional
-`blender_import_reference.py` runs inside Blender, not with uv.
+environment: `cad run "$SKILL_DIR/scripts/check_brep.py" ...`. The optional Blender scripts
+(`blender_import_reference.py` for reference curves, and `blender_reference_remesh.py` for a
+reference-guided watertight remesh) run inside Blender, not with uv.
 
 ```bash
 UV_CACHE_DIR="$PWD/.uv-cache" uv run "$SKILL_DIR/scripts/mesh_inspect.py" ref.stl \
@@ -148,6 +156,9 @@ UV_CACHE_DIR="$PWD/.uv-cache" uv run "$SKILL_DIR/scripts/export_reference.py" re
     --axis z --at 5 --at 9 --at 15.5 --at 38 --out ref_sections.json --svg-dir ref_sections_svg
 blender --background --python "$SKILL_DIR/scripts/blender_import_reference.py" -- \
     ref_sections.json --blend-out ref_reference.blend
+# optional reference-guided remesh for an organic source (starts an empty scene):
+blender --factory-startup --background --python "$SKILL_DIR/scripts/blender_reference_remesh.py" -- \
+    ref.stl --voxel-size 0.15 --decimate-ratio 0.2 --out-blend final.blend --out-stl final.stl
 # multi-body input: reproducible selection of 2 main bodies:
 UV_CACHE_DIR="$PWD/.uv-cache" uv run "$SKILL_DIR/scripts/extract_components.py" assembly.stl \
     --out-dir parts --min-volume 10000 --random 2 --seed 20261217
@@ -189,6 +200,11 @@ file-read tools; do not paste huge JSON into the conversation. See
   100k samples on dense candidate meshes); use `--quick` while iterating and the full profile
   for final checks. A full 100k pass may take tens of seconds on dense meshes — that is compute,
   not a failed check.
+- For a remeshed organic form, test at **feature-safe** heights, not exact major feature planes.
+  A near-horizontal step shifted by a fraction of a voxel can change polygon counts sharply; in
+  the Benchy final, z=8.5 gave IoU 0.642 while z=8.4/8.6 gave 0.99993/0.99455, and z=24.611
+  gave 0.987 while z=24.5/24.7 were ~0.997. Report the safe heights as validation and any
+  exact-plane values separately as diagnostics.
 
 ## Capability boundaries observed in validation
 
@@ -203,15 +219,21 @@ file-read tools; do not paste huge JSON into the conversation. See
 - **Organic / freeform / dense scans**: verification (mesh comparison) works and is useful, but
   line/arc section fitting is exploratory rather than a feature tree. A clean parametric CAD
   rebuild of such a part is not produced automatically by this skill; use spline/NURBS/loft or a
-  dedicated mesh-to-CAD method and use this skill to verify the result.
+  dedicated mesh-to-CAD method and use this skill to verify the result. For a finished Blender
+  mesh, the optional source-guided remesh workflow above is a realistic route; label it as a
+  dense retopology, not as feature recovery.
 - **Verification is not reconstruction**: verifying a pre-existing candidate does not prove the
   skill rebuilt it. Say clearly which candidate was verified and where it came from.
 - **Blender / external modelling** (tested 2026-12-17 with Blender 5.3): the skill exports
-  accurate raw sections/dimensions and a reference-curve scene. In the Benchy test, measured
-  sections gave z=5 hull-section IoU 0.996, z=38 roof-footprint IoU 0.922 and z=45 chimney IoU
-  0.999, but a deliberate simple blockout (solid deck/cabin, no windows/arches/wheel, no upper
-  hull flare) was 31% too heavy overall and missed overall extents. Measurement is not a
-  substitute for feature decomposition and Blender modelling. See
+  accurate raw sections/dimensions and a reference-curve scene. A deliberate simple blockout
+  (solid deck/cabin, no windows/arches/wheel, no upper hull flare) matched the lower hull and
+  chimney but was 31% too heavy overall — measurement is not a substitute for feature
+  decomposition and modelling. The optional reference-guided remesh helper later produced a
+  **finished watertight Benchy**: voxel 0.15 mm → shrinkwrap → triangulate → decimate 0.2,
+  205,794 triangles, 1 component, 0 non-manifold/boundary edges, extents within 0.005 mm, volume
+  +0.0247%, 14 feature-safe section IoU 0.9960–0.9999, 100k-samples mean 0.0018 mm / p99 0.0484
+  mm. Max 0.3169 mm is localized at thin step/edge features. This is a dense, triangulated,
+  source-constrained retopology — not an editable feature tree or parametric model. See
   [references/blender.md](references/blender.md).
 
 ## Known traps (details in references/pitfalls.md)

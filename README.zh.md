@@ -3,7 +3,7 @@
 给你的 agent 用的一套“从 STL/网格反推尺寸 → 重建参数化 CAD/STEP 或向 Blender/其他建模器交接测量 → 独立验证”的方法、脚本和验收标准。
 它不替代 `cad` skill：涉及 build123d、text-to-cad `cad run/export`、CAD Viewer 时仍按 `cad` skill 执行。
 
-**交给 Blender / 其他建模器**：这个 skill 同时是**测量前端**：`mesh_inspect.py` 给出包络/特征高度，`export_reference.py` 导出原始截面环（外轮廓+孔）与尺寸 JSON（可选每层 SVG 参考图），`blender_import_reference.py` 把截面环按真实坐标导入 Blender 作为参考曲线（单位 mm；已在 Blender 5.3 无界面模式实测）。它提供的是精确测量与参考曲线，**不是自动建模器**：在 Blender 中仍要按稳定拓扑区分段建模、处理窗/拱/造型细节，然后回本 skill 用 `compare_mesh.py` 验证。详见 [`references/blender.md`](references/blender.md)。
+**交给 Blender / 其他建模器**：这个 skill 同时是**测量前端**：`mesh_inspect.py` 给出包络/特征高度，`export_reference.py` 导出原始截面环（外轮廓+孔）与尺寸 JSON（可选每层 SVG 参考图），`blender_import_reference.py` 把截面环按真实坐标导入 Blender 作为参考曲线（单位 mm；已在 Blender 5.3 无界面模式实测）。它提供的是精确测量与参考曲线，**不是自动建模器**：在 Blender 中仍要按稳定拓扑区分段建模、处理窗/拱/造型细节，然后回本 skill 用 `compare_mesh.py` 验证。如果源 STL 可用且目标是水密成品的密集网格，可选 `blender_reference_remesh.py` 做参考引导的 voxel remesh+shrinkwrap+减面（注意这会用源表面约束最终形状，不是纯参数化重建）。详见 [`references/blender.md`](references/blender.md)。
 
 **与 `cad` skill 的关系（不冲突）**：`cad` 负责模型契约、build123d / text-to-cad 构建、B-rep 的精确测量（`cad inspect`/模型检查）、导出和预览；本 skill 负责 STL 侧测量、轮廓拟合、独立网格对比（连通体/截面 IoU/表面距离）、装配体抽样和有意排除项。`cad` 的 `read_mesh` 只返回网格数据，网格不能直接当 STEP 导出；要么用 build123d 重建参数化模型，要么从清理后的网格构造 **faceted B-rep**（有效实体但每个面都是平面三角形，需如实标注，不能冒充参数化重建）。本 skill 与建模器无关：text-to-cad/build123d 适合机械参数化建模；有机/高密度网格可借助专门的 mesh-to-CAD/清理工具，再回到这里独立验证。
 
@@ -18,6 +18,7 @@
 - [`scripts/mesh_sections.py`](scripts/mesh_sections.py) — 任意轴向切片 + 直线/圆弧拟合 + 整圈圆拟合
 - [`scripts/export_reference.py`](scripts/export_reference.py) — 导出原始截面环/尺寸 JSON（可选每层 SVG），供 Blender 等下游建模器使用
 - [`scripts/blender_import_reference.py`](scripts/blender_import_reference.py) — 在 Blender 中导入截面环生成参考曲线（mm 场景）
+- [`scripts/blender_reference_remesh.py`](scripts/blender_reference_remesh.py) — 可选：用源 STL 做参考引导的 voxel remesh→shrinkwrap→三角化→减面→清理，生成水密 Blender 网格
 - [`scripts/extract_components.py`](scripts/extract_components.py) — 拆分散装 STL 的连通体，按体积/序号/可复现随机抽样导出零件及 manifest
 - [`scripts/compare_mesh.py`](scripts/compare_mesh.py) — 独立网格对比：连通体体积、截面 IoU、双向表面采样距离
 - [`scripts/check_brep.py`](scripts/check_brep.py) — 在 CAD 环境校验 STEP：有效性、小面/短边、可选 STL 顶点残差
@@ -68,14 +69,15 @@ uv run .agents/skills/stl-reverse-cad/scripts/compare_mesh.py --candidate candid
 > Benchy 则用清理/约简后的 22,506 面网格在 build123d/OCP 中构造为 faceted B-rep 并由 text-to-cad 导出 STEP
 > （100k 采样平均 0.0015 mm、最大 0.0147 mm，无 >0.05 mm 点），没有冒充参数化重建。
 > 这轮也修复了 `compare_mesh` 在高面数候选 + 100k 采样下的 trimesh MemoryError：现在按批次查询
-> （`--distance-batch-size`，默认 20k，自动拆分）。构建细节和记录在 `skill-validation/step-builds/`。
+> （`--distance-batch-size`，默认 20k，自动拆分）。构建细节属于本地验证记录，不在本 skill 仓库中；方法与边界已写入 `references/blender.md`。
 >
-> 后续 Blender 交接实测（2026-12-17，Blender 5.3）：用本 skill 导出的原始船体截面在 Blender 中放样，
-> 并加上按测量尺寸建的驾驶室/顶棚/烟囱，得到一个刻意简化的测量驱动块体。z=5 船体截面 IoU 0.996、
-> z=38 顶棚投影 IoU 0.922、z=45 烟囱 IoU 0.999；但整体体积 +31%、整体外廓短 2.3/5.7 mm（缺少上部船体外扩、
-> 开放甲板、窗拱、轮子、屋顶曲面等）。结论：本 skill 对 Blender 是有用的**精确测量/参考曲线/验证前端**，
-> 但测量不能代替特征拆解与造型建模。记录在 `blender-validation/REPORT.md`，通用流程见
-> [`references/blender.md`](references/blender.md)。
+> 后续 Blender 交接实测（2026-12-17，Blender 5.3）：先用测量驱动块体验证交接，z=5 船体截面 IoU 0.996、
+> z=38 顶棚投影 0.922、z=45 烟囱 0.999，但整体体积 +31%、外廓短 2.3/5.7 mm——说明仅靠测量和简单放样不够。
+> 随后改用**源 STL 参考引导的 retopology**：voxel 0.15 mm → shrinkwrap → 三角化 → decimate 0.2 → 清理，得到
+> **205,794 三角面**的水密单实体完成品：体积 +0.0247%、14 个 feature-safe 截面 IoU 0.9960–0.9999、10 万采样
+> mean 0.0018 mm / p99 0.0484 mm / max 0.3169 mm（局部薄边），保留船体、开放甲板、窗/拱、顶棚、烟囱、舵轮、
+> 舷窗等可见特征。它是参考引导的密集重拓扑网格，不是参数化特征树；流程和边界见
+> [`references/blender.md`](references/blender.md)，可选 helper 为 `scripts/blender_reference_remesh.py`。
 
 ## 本次验证（2026-12-17，S Right 之外的边界测试）
 
