@@ -1,0 +1,787 @@
+{
+ "commands": [
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "base_h",
+    "expression": "9 mm",
+    "note": "\u5e95\u677f\u9ad8\u5ea6\uff08F004\uff09"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "rail_h",
+    "expression": "3 mm",
+    "note": "\u5bfc\u8f68\u9ad8\u51fa\u5e95\u677f\uff08F005\uff09"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "edge_r",
+    "expression": "1.49 mm",
+    "note": "\u5e95\u9762/\u5bfc\u8f68\u9876/\u9501\u5b54\u9876\u5706\u89d2\uff08F013\uff09"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Base outline"
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     702.40002,
+     97.5
+    ],
+    "through": [
+     702.83936,
+     96.43934
+    ],
+    "end": [
+     703.90002,
+     96.0
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      703.90002,
+      96.0
+     ],
+     [
+      780.90002,
+      96.0
+     ]
+    ],
+    "infer": false
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     780.90002,
+     96.0
+    ],
+    "through": [
+     781.96068,
+     96.43934
+    ],
+    "end": [
+     782.40002,
+     97.5
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      782.40002,
+      97.5
+     ],
+     [
+      782.40002,
+      158.5
+     ]
+    ],
+    "infer": false
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     782.40002,
+     158.5
+    ],
+    "through": [
+     781.96068,
+     159.56066
+    ],
+    "end": [
+     780.90002,
+     160.0
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      780.90002,
+      160.0
+     ],
+     [
+      703.90002,
+      160.0
+     ]
+    ],
+    "infer": false
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     703.90002,
+     160.0
+    ],
+    "through": [
+     702.83936,
+     159.56066
+    ],
+    "end": [
+     702.40002,
+     158.5
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      702.40002,
+      158.5
+     ],
+     [
+      702.40002,
+      97.5
+     ]
+    ],
+    "infer": false
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {
+    "name": "Base outline"
+   }
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Base outline",
+    "distance": "base_h",
+    "start_offset": 0.0,
+    "operation": "new",
+    "name": "Base plate",
+    "body_name": "Road"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Keyhole L head"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     714.4,
+     128.0
+    ],
+    "radius": 6.75
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {
+    "name": "Keyhole L head"
+   }
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Keyhole L head",
+    "distance": "base_h + 1",
+    "start_offset": -0.5,
+    "operation": "cut",
+    "name": "Keyhole L head cut",
+    "targets": [
+     "Road"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Keyhole L slot"
+   }
+  },
+  {
+   "command": "sketch.rectangle.two_point",
+   "params": {
+    "p0": [
+     700.4000244140625,
+     124.25
+    ],
+    "p1": [
+     714.4,
+     131.75
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {
+    "name": "Keyhole L slot"
+   }
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Keyhole L slot",
+    "distance": "base_h + 1",
+    "start_offset": -0.5,
+    "operation": "cut",
+    "name": "Keyhole L slot cut",
+    "targets": [
+     "Road"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Keyhole R head"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     770.4,
+     128.0
+    ],
+    "radius": 6.75
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {
+    "name": "Keyhole R head"
+   }
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Keyhole R head",
+    "distance": "base_h + 1",
+    "start_offset": -0.5,
+    "operation": "cut",
+    "name": "Keyhole R head cut",
+    "targets": [
+     "Road"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Keyhole R slot"
+   }
+  },
+  {
+   "command": "sketch.rectangle.two_point",
+   "params": {
+    "p0": [
+     770.4,
+     124.25
+    ],
+    "p1": [
+     784.4000244140625,
+     131.75
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {
+    "name": "Keyhole R slot"
+   }
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Keyhole R slot",
+    "distance": "base_h + 1",
+    "start_offset": -0.5,
+    "operation": "cut",
+    "name": "Keyhole R slot cut",
+    "targets": [
+     "Road"
+    ]
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "body": "Road",
+    "edges": [
+     [
+      702.4000244140625,
+      124.25,
+      4.5
+     ],
+     [
+      702.4000244140625,
+      131.75,
+      4.5
+     ],
+     [
+      782.4000244140625,
+      124.25,
+      4.5
+     ],
+     [
+      782.4000244140625,
+      131.75,
+      4.5
+     ]
+    ],
+    "radius": 1.5,
+    "tangent_chain": false,
+    "name": "Keyhole mouth corners"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Lower rail outline"
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     702.40002,
+     97.5
+    ],
+    "through": [
+     702.83936,
+     96.43934
+    ],
+    "end": [
+     703.90002,
+     96.0
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      703.90002,
+      96.0
+     ],
+     [
+      780.90002,
+      96.0
+     ]
+    ],
+    "infer": false
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     780.90002,
+     96.0
+    ],
+    "through": [
+     781.96068,
+     96.43934
+    ],
+    "end": [
+     782.40002,
+     97.5
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      782.40002,
+      97.5
+     ],
+     [
+      782.40002,
+      106.5
+     ]
+    ],
+    "infer": false
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     782.40002,
+     106.5
+    ],
+    "through": [
+     781.96068,
+     107.56066
+    ],
+    "end": [
+     780.90002,
+     108.0
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      780.90002,
+      108.0
+     ],
+     [
+      703.90002,
+      108.0
+     ]
+    ],
+    "infer": false
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     703.90002,
+     108.0
+    ],
+    "through": [
+     702.83936,
+     107.56066
+    ],
+    "end": [
+     702.40002,
+     106.5
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      702.40002,
+      106.5
+     ],
+     [
+      702.40002,
+      97.5
+     ]
+    ],
+    "infer": false
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {
+    "name": "Lower rail outline"
+   }
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Lower rail outline",
+    "distance": "rail_h",
+    "start_offset": "base_h",
+    "operation": "join",
+    "name": "Lower rail",
+    "targets": [
+     "Road"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Upper rail outline"
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     702.40002,
+     149.5
+    ],
+    "through": [
+     702.83936,
+     148.43934
+    ],
+    "end": [
+     703.90002,
+     148.0
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      703.90002,
+      148.0
+     ],
+     [
+      780.90002,
+      148.0
+     ]
+    ],
+    "infer": false
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     780.90002,
+     148.0
+    ],
+    "through": [
+     781.96068,
+     148.43934
+    ],
+    "end": [
+     782.40002,
+     149.5
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      782.40002,
+      149.5
+     ],
+     [
+      782.40002,
+      158.5
+     ]
+    ],
+    "infer": false
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     782.40002,
+     158.5
+    ],
+    "through": [
+     781.96068,
+     159.56066
+    ],
+    "end": [
+     780.90002,
+     160.0
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      780.90002,
+      160.0
+     ],
+     [
+      703.90002,
+      160.0
+     ]
+    ],
+    "infer": false
+   }
+  },
+  {
+   "command": "sketch.arc.three_point",
+   "params": {
+    "start": [
+     703.90002,
+     160.0
+    ],
+    "through": [
+     702.83936,
+     159.56066
+    ],
+    "end": [
+     702.40002,
+     158.5
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      702.40002,
+      158.5
+     ],
+     [
+      702.40002,
+      149.5
+     ]
+    ],
+    "infer": false
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {
+    "name": "Upper rail outline"
+   }
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Upper rail outline",
+    "distance": "rail_h",
+    "start_offset": "base_h",
+    "operation": "join",
+    "name": "Upper rail",
+    "targets": [
+     "Road"
+    ]
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "body": "Road",
+    "faces": [
+     [
+      742.4000244140625,
+      128.0,
+      0.0
+     ]
+    ],
+    "radius": "edge_r",
+    "name": "Underside round"
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "body": "Road",
+    "faces": [
+     [
+      742.4000244140625,
+      102.0,
+      12.0
+     ]
+    ],
+    "radius": "edge_r",
+    "name": "Lower rail top round"
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "body": "Road",
+    "faces": [
+     [
+      742.4000244140625,
+      154.0,
+      12.0
+     ]
+    ],
+    "radius": "edge_r",
+    "name": "Upper rail top round"
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "body": "Road",
+    "edges": [
+     [
+      721.15,
+      128.0,
+      9.0
+     ],
+     [
+      706.3437691669508,
+      131.75,
+      9.0
+     ],
+     [
+      706.3437691669508,
+      124.25,
+      9.0
+     ],
+     [
+      702.8393642422827,
+      123.81066017177982,
+      9.0
+     ],
+     [
+      702.8393642422827,
+      132.18933982822017,
+      9.0
+     ],
+     [
+      763.65,
+      128.0,
+      9.0
+     ],
+     [
+      778.4562552471117,
+      131.75,
+      9.0
+     ],
+     [
+      778.4562552471117,
+      124.25,
+      9.0
+     ],
+     [
+      781.9606845858423,
+      123.81066017177982,
+      9.0
+     ],
+     [
+      781.9606845858423,
+      132.18933982822017,
+      9.0
+     ]
+    ],
+    "radius": "edge_r",
+    "tangent_chain": false,
+    "name": "Keyhole top rounds"
+   }
+  }
+ ]
+}

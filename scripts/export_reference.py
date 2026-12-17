@@ -2,9 +2,8 @@
 """Export raw section loops as a measurement/handoff package for downstream modellers.
 
 Unlike mesh_sections.py (which fits lines/arcs and prints analysis), this keeps the
-actual ordered section rings.  That is the form a Blender artist or another
-modeller can turn into reference curves/lofts without trusting an arc
-approximation.  The JSON also carries the envelope and (for Z slices) the major
+actual ordered section rings.  That is the form a downstream parametric modeller can turn into sketch
+splines/lofts or a 2D reference sheet without trusting an arc approximation.  The JSON also carries the envelope and (for Z slices) the major
 horizontal levels, so it is a compact measurement dossier as well.
 
 # /// script

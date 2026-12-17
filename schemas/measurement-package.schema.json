@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/monchfun/stl-reverse-cad/schemas/measurement-package.schema.json",
+  "title": "STL 测量包（参数化 CAD 参考与验收用）",
+  "description": "由 measurement_package.py 生成的参考事实，加上由 agent/人填写的尺寸特征表。该包描述参考 STL 和模型必须复现的尺寸，不是特征树，也不替代建模。",
+  "type": "object",
+  "required": ["schema_version", "reference", "scope", "feature_levels", "sections", "features", "acceptance"],
+  "properties": {
+    "schema_version": {"const": "stl-reverse-cad.measurement.v1"},
+    "created_utc": {"type": "string", "description": "生成时间，UTC ISO-8601"},
+    "reference": {
+      "type": "object",
+      "required": ["path", "sha256", "units", "summary", "connected_components", "solid_components"],
+      "properties": {
+        "path": {"type": "string"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "bytes": {"type": "integer", "minimum": 0},
+        "units": {"type": "string"},
+        "summary": {
+          "type": "object",
+          "required": ["bounds", "extents", "volume", "area", "faces", "vertices", "watertight"],
+          "properties": {
+            "bounds": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "array", "items": {"type": "number"}}},
+            "extents": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+            "volume": {"type": "number"},
+            "area": {"type": "number"},
+            "faces": {"type": "integer"},
+            "vertices": {"type": "integer"},
+            "watertight": {"type": "boolean"}
+          }
+        },
+        "element_checks": {"type": "object"},
+        "connected_components": {"type": "integer", "minimum": 1},
+        "solid_components": {"type": "integer", "minimum": 0},
+        "sliver_components": {"type": "integer", "minimum": 0},
+        "component_volumes": {"type": "array", "items": {"type": "number"}},
+        "component_warning": {"type": ["string", "null"]}
+      }
+    },
+    "scope": {
+      "type": "object",
+      "required": ["part_name", "include", "exclude"],
+      "properties": {
+        "part_name": {"type": "string"},
+        "include": {"type": "array", "items": {"type": "string"}},
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["feature", "reason"],
+            "properties": {
+              "feature": {"type": "string"},
+              "reason": {"type": "string"},
+              "box": {"type": "array", "minItems": 6, "maxItems": 6, "items": {"type": "number"}}
+            }
+          }
+        },
+        "notes": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "feature_levels": {
+      "type": "object",
+      "required": ["major"],
+      "properties": {
+        "major": {"type": "array", "items": {"type": "object"}},
+        "all_count": {"type": "integer"},
+        "suggested_section_heights": {"type": "array", "items": {"type": "number"}}
+      }
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["axis", "at", "net_area", "polygon_count", "hole_count", "polygons"],
+        "properties": {
+          "axis": {"enum": ["x", "y", "z"]},
+          "at": {"type": "number"},
+          "net_area": {"type": "number"},
+          "polygon_count": {"type": "integer"},
+          "hole_count": {"type": "integer"},
+          "polygons": {"type": "array", "items": {"type": "object"}}
+        }
+      }
+    },
+    "features": {
+      "type": "array",
+      "description": "建模参数和验收的单一事实来源；每个尺寸单独一行。数组可为空（尚未测量/填写）。",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "value", "unit", "status", "method", "source"],
+        "properties": {
+          "id": {"type": "string", "description": "稳定编号，如 F001；修改后保留可追溯性"},
+          "name": {"type": "string"},
+          "value": {"oneOf": [{"type": "number"}, {"type": "array", "items": {"type": "number"}}, {"type": "string"}]},
+          "unit": {"type": "string", "description": "长度通常为 mm；角度为 deg"},
+          "status": {
+            "enum": ["measured", "derived", "fitted", "nominal", "assumed"],
+            "description": "measured=直接测量；derived=由测量推导；fitted=圆弧/直线拟合假设；nominal=规整名义值；assumed=建模者假设"
+          },
+          "method": {"type": "string", "description": "例如 z_level / section_bbox / circle_fit / vertex_distance"},
+          "source": {"type": "string", "description": "测量位置、截面高度、文件或命令"},
+          "confidence": {"enum": ["high", "medium", "low"]},
+          "tolerance": {"type": "number", "description": "允许误差，单位同 unit"},
+          "maps_to": {"type": "array", "items": {"type": "string"}, "description": "对应的模型参数或特征名"},
+          "notes": {"type": "string"}
+        }
+      }
+    },
+    "acceptance": {
+      "type": "object",
+      "required": ["units", "bbox_abs_tol_mm", "volume_rel_tol", "section_iou_min", "surface_samples_per_direction", "surface_mean_max_mm", "surface_p99_max_mm", "outlier_requires_localization_above_mm"],
+      "properties": {
+        "units": {"type": "string"},
+        "reference_frame_preserved": {"type": "boolean"},
+        "bbox_abs_tol_mm": {"type": "number"},
+        "volume_rel_tol": {"type": "number"},
+        "section_iou_min": {"type": "number"},
+        "surface_samples_per_direction": {"type": "integer"},
+        "surface_mean_max_mm": {"type": "number"},
+        "surface_p99_max_mm": {"type": "number"},
+        "outlier_requires_localization_above_mm": {"type": "number"},
+        "notes": {"type": "string"}
+      }
+    },
+    "features_guide": {"type": "string"},
+    "plane_axes": {"type": "array", "items": {"type": "string"}},
+    "notes": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": true
+}

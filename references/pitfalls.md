@@ -1,133 +1,64 @@
-# Failure modes and fixes
+# 失效模式与修复方法
 
-A compact checklist. Each item has a symptom, why it happens, and what to do.
+一份简短的检查清单。每条包含症状、发生原因和处理方式。
 
-## Fillets and topology (OpenCascade / build123d)
+## 圆角与拓扑（OpenCascade / build123d）
 
-| Symptom | Likely cause | Action |
+| 症状 | 可能原因 | 处理方式 |
 |---|---|---|
-| `Failed creating a fillet ... try a smaller value` at exactly the measured radius | radius equals wall height (0.4 mm on a 0.4 mm stripe) or plan-corner radius (1.5 mm around a 1.5 mm corner) | try 0.01 mm smaller (e.g. 0.399 / 1.49 / 1.48), re-check STL residuals, document the deviation; never silently use a much larger reduction |
-| One fillet selection unexpectedly changes distant edges | OCC propagates a fillet along tangent edge chains | inspect the resulting faces/tiny edges; if the reference is sharp there, restore over-cut material from the pre-fillet body; test with surface sampling; don't assume a box restore is right |
-| Restore box fixes a bulge but creates a new small surface error | over-restoration removes a legitimate tangent end-blend | shrink/offset the restore region or build the blend explicitly; localize with sampled points and iterate |
-| `Build()` done but `BRepCheck_Analyzer`/`is_valid` false | OCC's fillet result can be invalid in a check sense while geometrically close | use OCP `MakeFillet`, try `ShapeFix_Shape`, then verify validity, volume and the independent mesh compare; if still bad, change the fillet decomposition (order, tangent chains, radii) |
-| Tiny corner arcs/faces after filleting | fillet radius almost equal to plan-corner radius | expect tiny faces/short edges; inspect `check_brep.py` tiny counts; consider a 0.01 mm radius change; always test STL export watertightness |
-| Boolean fusion creates slivers at flush boundaries | independently fitted profiles differ by a few microns at an interface | align/reuse the shared boundary profile, or clean/snap near-coincident profiles; a 3D fuse can leave tiny faces; verify with B-rep tiny-face counts; consider 2D boolean of profiles before extrusion |
-| Fillet radius equal to half of a thin wall | both sides can consume the wall | expect failure; adjust or split the feature |
+| 在恰好等于测量半径时出现 `Failed creating a fillet ... try a smaller value` | 半径等于壁高（0.4 mm 条纹上的 0.4 mm）或平面拐角半径（1.5 mm 拐角处取 1.5 mm） | 尝试减小 0.01 mm（例如 0.399 / 1.49 / 1.48），重新检查 STL 残差并记录该偏差；绝不要悄悄采用大得多的减小量 |
+| 一个圆角选择意外改变了远处的边 | OCC 沿相切边链传播圆角 | 检查生成的面/微小边；如果参考模型在那里是尖角，从圆角前的实体恢复过切材料；用表面采样测试；不要想当然认为恢复盒是正确的 |
+| 恢复盒修复了鼓包，却产生了新的小面误差 | 过度恢复会去掉合法的相切端部过渡 | 缩小/偏移恢复区域，或显式构建该过渡；用采样点定位并迭代 |
+| `Build()` 已完成，但 `BRepCheck_Analyzer`/`is_valid` 为 false | OCC 的圆角结果在检查意义上可能无效，但几何上接近 | 使用 OCP `MakeFillet`，尝试 `ShapeFix_Shape`，然后验证有效性、体积和独立网格对比；如果仍然不行，改变圆角的分解方式（顺序、相切链、半径） |
+| 圆角后出现微小的拐角圆弧/面 | 圆角半径几乎等于平面拐角半径 | 预计会有微小面/短边；检查 `check_brep.py` 的微小面计数；考虑将半径调整 0.01 mm；务必测试 STL 导出的水密性 |
+| 布尔融合在齐平边界处产生薄片 | 独立拟合的轮廓在接口处相差几微米 | 对齐/复用共享边界轮廓，或清理/吸附近乎重合的轮廓；3D fuse 可能留下微小面；用 B-rep 微小面计数验证；考虑先对轮廓做 2D 布尔再挤出 |
+| 圆角半径等于薄壁厚度的一半 | 两侧可能把壁全部吃掉 | 预计会失败；调整或拆分该特征 |
 
-## Mesh / STL tessellation
+## 网格 / STL 三角化
 
-| Symptom | Likely cause | Action |
+| 症状 | 可能原因 | 处理方式 |
 |---|---|---|
-| B-rep valid, but exported STL has zero-volume 2-triangle shells or T-junctions | tessellator handling of tiny faces/near-tangent edges | report it; validate B-rep; test another export tolerance/exporter; remove tiny features or adjust radius slightly; do not count raw STL watertightness as B-rep validity |
-| A locally huge surface-distance outlier (e.g. 2 mm) where all vertices are fine | STL export skipped/flipped a triangle, leaving a hole; or a fillet corner blend | inspect B-rep directly, check `check_brep.py` tiny faces; try another tessellation tolerance; never "fix" the geometry based only on a phantom mesh distance |
-| Volume/area differ by ~1% even when extents and vertices look right | coarse faceting of curved surfaces; omitted text/engraving adds/removes area; different tessellation density | report both raw and expected (e.g. reference plus omitted feature); use sections and sampled distances for shape; don't use area alone |
-| Section at a height returns loops with wrong counts or fails | plane lies on a vertex/horizontal face | pick a height at a true mid-feature value; avoid coordinates equal to mesh z-levels; use `mesh_sections.py` warnings |
-| A section returns strangely many tiny polygons | the plane grazes a curved face or intersects thin features | shift the height; inspect outline count; avoid reporting that section |
-| Mesh volume is nonsense | non-watertight/open mesh; inverted normals | check watertight/winding; repair only if the task permits; otherwise treat volume as unreliable and rely on sections/surfaces |
-| Candidate mesh has concatenated distinct bodies | STL has multiple closed components (markings, inserts, etc.) | split by connectivity; compare component counts/volumes; don't merge unrelated bodies in the model or the check |
+| B-rep 有效，但导出的 STL 有零体积的 2 三角形壳体或 T 形连接 | 三角化器对微小面/近相切边的处理 | 报告该问题；验证 B-rep；测试另一种导出公差/导出器；移除微小特征或稍调半径；不要把原始 STL 的水密性当作 B-rep 有效性 |
+| 局部出现巨大的表面距离离群值（例如 2 mm），而所有顶点都正常 | STL 导出跳过/翻转了一个三角形，留下孔洞；或圆角拐角过渡 | 直接检查 B-rep，查看 `check_brep.py` 的微小面；尝试另一种三角化公差；绝不基于虚假的网格距离去“修复”几何 |
+| 即使范围和顶点看起来正确，体积/面积仍相差约 1% | 曲面的粗糙离散化；省略的文字/雕刻会增加或减少面积；三角化密度不同 | 同时报告原始值和预期值（例如参考模型加上省略的特征）；用截面和采样距离判断形状；不要只看面积 |
+| 在某个高度取截面时返回的环数量不对或失败 | 平面正好落在顶点/水平面上 | 选择特征真实中值的高度；避开与网格 z 层相等的坐标；留意 `mesh_sections.py` 的警告 |
+| 截面返回异常多的微小多边形 | 平面擦过曲面或与薄特征相交 | 移动高度；检查轮廓数量；不要报告该截面 |
+| 网格体积不合理 | 非水密/开放网格；法线翻转 | 检查水密性/绕序；仅当任务允许时修复；否则把体积视为不可靠，依赖截面/表面 |
+| 候选网格混合了多个不同实体 | STL 有多个闭合组件（标记、嵌件等） | 按连通性拆分；比较组件数量/体积；不要在模型或检查中合并不相关的实体 |
 
-## Assemblies, density and verifier traps
+## 装配体、密度与验证器陷阱
 
-- **A connected body is not necessarily a semantic part.** An assembly STL can contain main
-  bodies plus separate paint, label or insert shells (e.g. 22 main bodies + 94 marking layers).
-  Sampling all 116 bodies uniformly will usually hit decorative layers. State the population
-  (e.g. main bodies above a volume threshold), record the seed and indices, or group marking
-  layers with the base they sit on. Do not cherry-pick after seeing the sample.
-- **Whole-assembly metrics can hide blame.** A 100-body comparison produces aggregate volumes and
-  distances; a missing top round on one body can be averaged away. Extract relevant bodies with
-  `extract_components.py` or the equivalent, and validate those with component/section metrics.
-- **Dense organic/dense scan meshes explode "feature" lists.** A 3D Benchy-type body can have
-  hundreds of horizontal Z levels, thousands of tiny faces, and many holes per section. Arc/line
-  fits are then approximations, not nominal dimensions. Use sections qualitatively, rely on
-  independent mesh comparison, and do not claim an automatic clean parametric CAD rebuild.
-- **Auto-suggested sections can hit busy layers.** On organic meshes, a midpoint such as z=0.15
-  (just above the build plate) can have many holes/loops while z=15 is simpler. Choose explicit
-  heights by inspecting the geometry; don't treat auto heights as authoritative.
-- **Validating at an exact feature plane.** On remeshed organic surfaces, a near-horizontal step
-  shifted by a fraction of a voxel can change polygon counts and IoU dramatically at a major
-  plane. In the finished Benchy, z=8.5 was an exact feature plane (IoU 0.642), while z=8.4 and
-  z=8.6 were 0.99993/0.99455; z=24.611 was 0.987 versus ~0.997 at 24.5/24.7. Choose feature-safe
-  heights for sign-off and report exact-plane values only as diagnostics.
-- **Voxel remesh cannot recreate topology it loses.** Shrinkwrap moves vertices to the source
-  surface but cannot add missing holes/edges. If voxel size is too coarse for a thin feature,
-  holes merge or details round over. Check the sections/topology against the source, and reduce
-  the voxel size or repair locally if a feature matters. Benchy's voxel 0.15 mm + decimate 0.2
-  final was watertight and accurate to mean 0.0018 mm, but its max 0.3169 mm remained at thin
-  step/edge features.
-- **Lofting through topology changes.** A section stack is a guide, not a sweeper. Where a solid
-  hull becomes an open deck, a window row appears, or a cabin/roof merges, the outer loop count
-  and correspondence change. Stop the loft at a stable zone, model the next component separately,
-  and merge with a deliberate boolean; check watertightness and component count. In the Benchy
-  test, a naive hull-only blockout matched the lower hull (z=5, IoU 0.996) but missed the upper
-  flare, open interior, windows and roof top, and was ~31% too heavy overall.
-- **Quick pass treated as final proof.** `compare_mesh.py --quick` (20k samples, up to 4 auto
-  sections) is for iteration. Re-run the full profile (100k samples, explicit key sections) and
-  B-rep/vertex checks on the final exports before sign-off. Keep the same seed/sections when
-  comparing iterations so changes are attributable.
-- **MemoryError in closest-point queries on dense candidate meshes.** With 100k samples and a
-  candidate STL of tens of thousands of fine faces, trimesh's unbatched closest_point can exceed
-  its 16 GB intermediate limit. `compare_mesh.py` batches queries automatically
-  (`--distance-batch-size`) and splits a batch on MemoryError; if a run is slow, use --quick or a
-  coarser candidate tessellation. A MemoryError aborted run means no result, not a pass/fail.
-- **Verifying a prior candidate is not rebuilding it.** If you validate an earlier
-  reconstruction with the mesh comparison, state its origin; never let it read as the skill's own
-  output. This is still useful for testing sensitivity: a good candidate should show near-zero
-  bulk error and no outliers; a candidate missing fillets/text should light up at the corresponding
-  sections/regions.
-- **Threshold/cap blindness.** `mesh_inspect` caps component/level displays by default and JSON
-  still holds everything; read JSON when the summary is truncated. `--exclude-box` filters whole
-  boxes—keep boxes tight and state them. `--align bbox` can hide translation errors; use
-  `--align none` when frame matters.
+- **连通实体不一定是语义上独立的零件。** 装配体 STL 可能包含主体，以及单独的涂装、标签或嵌件壳体（例如 22 个主体 + 94 个标记层）。均匀采样全部 116 个实体通常会命中装饰层。明确总体范围（例如体积超过阈值的主体），记录随机种子和索引，或者将标记层与其所在的基体归为一组。不要在看到样本后再挑选。
+- **整体装配指标会掩盖问题归属。** 100 个实体的对比会产生总体积和距离；某个实体缺失的顶部圆角可能被平均掉。用 `extract_components.py` 或等效方法提取相关实体，并用组件/截面指标验证这些实体。
+- **高密度有机/扫描网格会使“特征”列表急剧膨胀。** 一个高密度有机/扫描实体可能拥有数百个水平 Z 层、数千个微小面和每个截面上的大量孔。此时圆弧/直线拟合只是近似值，而非名义尺寸。定性地使用截面，依赖独立网格对比，不要声称自动完成了干净的参数化 CAD 重建。
+- **自动建议的截面可能落在元素繁杂的层上。** 在有机网格上，像 z=0.15（刚好在构建板上方）这样的中点可能有很多孔/环，而 z=15 则更简单。通过检查几何来选择明确的高度；不要把自动高度当作权威。
+- **将快速检查当作最终证明。** `compare_mesh.py --quick`（20k 采样，最多 4 个自动截面）用于迭代。在签核前，对最终导出重新运行完整方案（100k 采样、显式关键截面）以及 B-rep/顶点检查。比较各次迭代时保持相同的种子/截面，使变化可以归因。
+- **对高密度候选网格做最近点查询时出现 MemoryError。** 在 100k 采样且候选 STL 有数万个精细面时，trimesh 未分批的 closest_point 可能超出其 16 GB 的中间数据限制。`compare_mesh.py` 会自动分批查询（`--distance-batch-size`），并在 MemoryError 时拆分批次；如果运行很慢，使用 --quick 或更粗的候选三角化。因 MemoryError 中止的运行没有结果，既不是通过也不是失败。
+- **验证先前的候选模型不等于重建它。** 如果用网格对比验证更早的重建结果，说明其来源；绝不能让读者误以为这是本技能自身的输出。这对于测试灵敏度仍然有用：好的候选模型应显示接近零的整体误差且没有离群值；缺少圆角/文字的候选模型应在相应的截面/区域显现出来。
+- **阈值/上限盲区。** `mesh_inspect` 默认会限制组件/层级显示数量，但 JSON 仍包含全部内容；摘要被截断时应读取 JSON。`--exclude-box` 过滤整个盒子——盒子要保持收紧并明确说明。`--align bbox` 可能掩盖平移误差；当坐标系重要时使用 `--align none`。
 
-## Measuring / fitting mistakes
+## 测量/拟合错误
 
-- **Vertex-only validation.** A surface can be wrong between vertices. The S Right Single Lane
-  case passed all vertex checks (max ≈0.03 mm) while area sampling found ~0.6 mm at a keyhole
-  mouth transition. Always run `compare_mesh.py` and examine max/outlier counts.
-- **Arc-fit hallucinated radii.** Splines and offset curves produce many locally fitted arcs with
-  changing centres/radii. Do not treat those numbers as nominal design radii. Use vertical
-  sections, curvature analysis, spline fits or repeated-radius families. Test downstream.
-- **Snapping too early.** Clean values (R6.75, 1.5, 1.49, ...) are useful hypotheses, but their
-  adoption must be checked against residuals and sections. Report both measured and used values.
-- **Section height in a round.** Slicing at the start/end of a round gives an inset profile; you
-  may think the part is narrower or a corner has the wrong radius. Take nested heights and compute
-  the inset from the known layer/top.
-- **Casting shadows between layers.** The base outline at z=3.1 and the rail footprint at z=9.5
-  are different features; don't use one profile for both. Rebuild each layer from its own slice.
-- **Missing coordinate transforms.** Compare in one coordinate frame explicitly. `--align bbox`
-  can hide a translation error; use `--align none` when position matters and report the shift.
-- **Reading top vs bottom.** Engraved/mirrored text, keyhole/peg orientation, and asymmetric
-  features flip easily. Compare top/iso/bottom snapshots and check orientation signs.
-- **Excluding features loosely.** Excluding a whole box that contains legitimate geometry hides
-  real errors; excluding nothing when features were omitted guarantees a false failure. Choose
-  the box tightly around the omitted region, state it, and keep section heights outside it (or
-  report sections as unaffected/skipped).
-- **Ignoring text/logo decisions.** Text can be the largest source of time and precision error.
-  Clarify whether it must be reproduced. If traced, verify its region separately (area/bbox/IoU).
+- **仅验证顶点。** 表面在顶点之间也可能出错。S Right Single Lane 案例通过了所有顶点检查（max ≈0.03 mm），而面积采样在锁孔口过渡处发现了约 0.6 mm 的误差。务必运行 `compare_mesh.py` 并检查 max/离群值计数。
+- **圆弧拟合产生的幻觉半径。** 样条和偏移曲线会产生许多局部拟合圆弧，其圆心/半径不断变化。不要把这些数字当作名义设计半径。使用垂直截面、曲率分析、样条拟合或重复半径族。在下游测试。
+- **过早吸附。** 干净值（R6.75、1.5、1.49、...）是有用的假设，但采用前必须用残差和截面检查。同时报告测量值和采用值。
+- **圆角处的截面高度。** 在圆角的起点/终点切片会得到内缩轮廓；你可能以为零件更窄，或某个拐角半径不对。取多个嵌套高度，并根据已知的层/顶部计算内缩量。
+- **层间混淆。** z=3.1 处的底面轮廓和 z=9.5 处的导轨足迹是不同的特征；不要用同一个轮廓表示两者。每层都根据自己的切片重建。
+- **缺少坐标变换。** 在一个明确的坐标系中比较。`--align bbox` 可能掩盖平移误差；当位置重要时使用 `--align none` 并报告偏移量。
+- **顶/底读反。** 雕刻/镜像文字、锁孔/销钉方向以及不对称特征很容易翻转。比较顶视/等轴测/底视快照，并检查方向符号。
+- **排除特征过于宽松。** 排除包含合法几何的整个盒子会掩盖真实误差；在特征被省略时什么都不排除，必然导致误判失败。把盒子紧贴被省略区域，明确说明，并让截面高度保持在其之外（或将截面报告为不受影响/已跳过）。
+- **忽视文字/logo 决策。** 文字可能是时间和精度误差的最大来源。澄清是否必须复现。如果采用描摹，单独验证其区域（area/bbox/IoU）。
 
-## Verification methodology traps
+## 验证方法陷阱
 
-- **Same code generates and checks.** Use an independent toolchain/mesh comparison for sign-off;
-  at minimum export a mesh and compare it with another implementation (trimesh/shapely/scipy).
-- **Max without location.** Always print the coordinates (and inspect the face/feature) of
-  outliers. Decide real vs tessellation.
-- **Mean-only metrics.** Mean and p95 can look good while a local 0.5–2 mm hole/wrong corner hides
-  in the tail. Report max, p99, threshold counts and the worst point locations.
-- **Component count differences hidden by sorting.** A missing small body can be masked if you
-  only compare total volumes; match per component and handle unequal counts explicitly.
-- **Asymmetric comparison.** Area-weighted sampling in both directions matters: candidate→
-  reference finds extra/misplaced candidate surface; reference→candidate finds missing
-  candidate surface. Run both.
-- **Thresholds adjusted to pass.** Acceptance thresholds should be set before looking at the
-  final numbers (or from the user's stated tolerance). If a model cannot meet them, state the
-  limitation.
-- **Testing the in-memory shape, not the export.** The deliverable is the STEP/STL file. Re-import
-  the final file and run checks on that; export can lose labels, merge/split bodies or change
-  volume slightly.
+- **生成与检查使用同一套代码。** 使用独立的工具链/网格对比进行签核；至少导出一个网格，并用另一种实现（trimesh/shapely/scipy）与其比较。
+- **只有最大值，没有位置。** 始终打印离群点的坐标（并检查对应的面/特征），判断是真实误差还是三角化产物。
+- **只看均值指标。** 均值和 p95 可能看起来不错，而局部 0.5–2 mm 的孔洞/错误拐角藏在尾部。报告 max、p99、阈值计数以及最差点的位置。
+- **排序掩盖组件数量差异。** 如果只比较总体积，缺失的小实体可能被掩盖；逐组件匹配，并显式处理数量不等的情况。
+- **非对称比较。** 两个方向的面积加权采样都很重要：候选→参考发现多余的/错位的候选表面；参考→候选发现缺失的候选表面。两个方向都要运行。
+- **为通过而调整阈值。** 验收阈值应在查看最终数字之前设定（或采用用户声明的公差）。如果模型无法达到，说明该局限。
+- **测试内存中的形状，而非导出文件。** 交付物是 STEP/STL 文件。重新导入最终文件并在其上运行检查；导出可能丢失标签、合并/拆分实体或轻微改变体积。
 
-## Time accounting
+## 时间统计
 
-- Do not confuse wall-clock latency with compute. Log per-phase times and final build/export
-  runtime; note tool waits and user clarifications. Report iteration count and what consumed the
-  time (font fitting, fillet trials, verification iterations, report writing). This is useful
-  feedback for the user and for improving the workflow.
+- 不要把墙上时钟延迟与计算量混淆。记录各阶段耗时和最终构建/导出运行时间；注明工具等待和用户澄清。报告迭代次数以及时间消耗点（字体拟合、圆角试验、验证迭代、报告撰写）。这对用户和流程改进都是有用的反馈。

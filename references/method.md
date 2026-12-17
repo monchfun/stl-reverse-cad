@@ -1,357 +1,188 @@
-# Method: from STL to verified parametric CAD
+# 方法：从 STL 到经过验证的参数化 CAD
 
-This is the expanded recipe for the `stl-reverse-cad` skill. It is written for an agent that
-should leave an auditable measurement trail and a reconstruction that has been independently
-tested — not for a one-shot approximation.
+这是 `stl-reverse-cad` 技能的完整操作流程。它面向的智能体应当留下可审计的测量记录，并交付一份经过独立测试的重建结果——而不是一次性的近似。
 
-## 0. Start with the contract
+## 0. 先明确约定
 
-Before touching geometry, settle with the user (or state as assumptions):
+在改动几何之前，先与用户确定以下事项（或将其声明为假设）：
 
-- Include underside text/engravings/logos, markings, embossed labels? They are often the most
-  expensive feature to recover and may be deliberately omitted. Record the decision.
-- Should the model preserve the STL's world frame, or be centered/repositioned? Preserve the
-  frame unless told otherwise; record any translation.
-- Units (STL is unitless; assume mm only after confirming or by convention), target file format
-  (STEP B-rep, STL, 3MF, GLB), intended use (printing, CNC, CAD editing, inspection), and any
-  numeric tolerance.
-- Do not silently discard components, holes, fillets or features. If something is excluded from
-  comparison, say so and list it.
+- 是否包含底部文字/雕刻/logo、标记、浮雕标签？这些通常是最难恢复的特征，也可能被有意省略。记录该决定。
+- 模型应保留 STL 的世界坐标系，还是居中/重新定位？除非另有说明，否则保留该坐标系；记录任何平移。
+- 单位（STL 无单位；只有在确认后或按惯例才假定为 mm）、目标文件格式（STEP B-rep、STL、3MF、GLB）、预期用途（打印、CNC、CAD 编辑、检测）以及任何数值公差。
+- 不要悄悄丢弃组件、孔、圆角或特征。若有内容不纳入比较，必须说明并列出。
 
-## 1. Inspect and measure: what the mesh actually says
+## 1. 检查与测量：网格实际说明了什么
 
-### 1.1 Envelope, bodies, feature levels
+### 1.1 包络、实体与特征层级
 
-`mesh_inspect.py` reports:
+`mesh_inspect.py` 报告：
 
-- bounds/extents/center, sum of signed volume, area, face/vertex counts;
-- watertight/winding status; raw vs solid vs sliver component counts;
-- horizontal levels (area-weighted face planes) and suggested midpoints;
-- small-face/short-edge counts that flag possible tessellation trouble.
+- 包围盒 bounds/extents/center、有符号体积之和、面积、面/顶点计数；
+- 水密/绕序状态；原始 vs 实体 vs 碎片组件计数；
+- 水平层级（按面积加权的面平面）及建议的中点；
+- 标记可能三角化问题的小面/短边计数。
 
-Record the expected body list. A "single part" STL often contains separate marking stripes or
-labels; use connectivity and volumes to account for all bodies before building.
+记录预期的实体列表。一个“单个零件”的 STL 常常包含独立的标记条纹或标签；在建模前用连通性和体积来核对所有实体。
 
-#### Multi-body assemblies and random sampling
+#### 多实体装配与随机抽样
 
-- `extract_components.py` splits connected bodies, treats zero/near-zero volume shells as
-  slivers, and exports a selected subset (all, largest N, sorted indices, or a reproducible
-  random sample) with a manifest describing the population rule and seed.
-- Define the population **before** sampling. A large assembly may contain 22 main bodies and 94
-  small marking layers; a uniform random body is usually a decorative layer, not a complete
-  mechanical part. If the requested validation is of "parts", state a population such as main
-  bodies above a volume threshold and record it, or group marking layers by footprint with their
-  base. Do not silently pick a convenient body after seeing the sample.
-- A random sample should be uniform within the declared population; record the seed, the sorted
-  population rule and the selected indices/volumes. Preserve the source coordinates when exporting
-  bodies so verification can use the original frame if needed.
-- Whole-assembly inspection is a topology/count/size check; it does not replace measuring
-  representative bodies. For verification, split out the relevant bodies rather than comparing
-  every decorative shell in a 100+ body file unless the whole assembly is the deliverable.
+- `extract_components.py` 拆分连通实体，将零/近零体积的壳视为碎片，并导出选定的子集（全部、最大的 N 个、排序后的索引或可复现的随机样本），同时附带描述总体规则和随机种子的清单文件。
+- 在抽样**之前**定义总体。一个大型装配可能包含 22 个主要实体和 94 个小标记层；均匀随机抽取的实体通常是装饰层，而不是完整的机械零件。如果要求的验证对象是“零件”，请声明一个总体，例如体积阈值以上的主要实体并记录下来，或者将标记层按底面投影与其基底成组。不要在看过样本后悄悄挑选一个方便的实体。
+- 随机样本应在所声明的总体内均匀分布；记录种子、排序后的总体规则以及选中的索引/体积。导出实体时保留源坐标，以便在需要时使用原始坐标系进行验证。
+- 整装配检查是拓扑/数量/尺寸检查；不能替代对代表性实体的测量。验证时应拆分出相关实体，除非整装配本身就是交付物，否则不要比较一个 100+ 实体文件中的每个装饰壳。
 
-### 1.2 Section planes
+### 1.2 剖切平面
 
-Use horizontal (Z-normal) planes at heights where the profile is a true boundary, and vertical
-(X/Y-normal) planes for thickness, hole diameters and fillet radii.
+使用水平（Z 法向）平面，选在轮廓是真实边界的高度；使用竖直（X/Y 法向）平面测量厚度、孔径和圆角半径。
 
-- **Mid-feature heights** avoid vertex planes and fillet tangents. For a 9 mm base with a
-  1.49 mm underside round, z ≈ 3.1 is a clean base section; z = 0 or z = 1.49 is not.
-- Do not pick a height equal to a horizontal face height. `mesh_sections.py` warns when a plane
-  nearly coincides with a mesh vertex coordinate.
-- For each layer, inspect the profile at several heights (near the bottom of a round, just above
-  the round, mid-layer, just below the top). The change in section area with height is
-  informative: for a straight edge round of radius r, the inset at height h below the top is
-  `r - sqrt(r^2 - min(h,r)^2)`; multiply by the boundary length and compare with the measured
-  area change. This estimates small rounds and fillets without guessing.
-- A vertical section across a round profile (for example at a hole centre) shows the radius
-  and its tangent points directly. Use it to measure the underside round, rail-top round and any
-  root fillets.
+- **特征中部高度**可避开顶点平面和圆角相切处。对于一个 9 mm 底座带 1.49 mm 底部圆角，z ≈ 3.1 是干净的底座截面；z = 0 或 z = 1.49 则不是。
+- 不要选取与水平面高度相同的高度。当截面几乎与网格顶点坐标重合时，`mesh_sections.py` 会发出警告。
+- 对每个层，在多个高度检查轮廓（圆角底部附近、圆角正上方、层中部、顶部正下方）。截面积随高度的变化很有信息量：对于半径为 r 的直边圆角，距顶部下方 h 处的内缩量为 `r - sqrt(r^2 - min(h,r)^2)`；乘以边界长度并与实测面积变化比较。这样无需猜测即可估算小圆角。
+- 穿过圆角轮廓的竖直截面（例如在孔中心处）可直接显示半径及其切点。用它测量底部圆角、导轨顶部圆角以及任何根部圆角。
 
-### 1.3 Profile fitting and what it means
+### 1.3 轮廓拟合及其含义
 
-`mesh_sections.py` uses:
+`mesh_sections.py` 使用：
 
-1. Ramer–Douglas–Peucker simplification of each closed ring (`--simplify`, default 0.008 mm);
-2. a greedy longest-segment fit with either a line (chord distance ≤ `--tolerance`) or a
-   least-squares circle (radial residual ≤ `--tolerance`, sweep < 175°). The circle is fitted by
-   `2ax + 2by + c = x² + y²`, radius `sqrt(c+a²+b²)`;
-3. a whole-loop circle fit (`circle_fit`) for holes and round corners. `is_circle` is true when
-   the whole ring's radial residual is below `--circle-tolerance`.
+1. 对每个闭合环进行 Ramer–Douglas–Peucker 简化（`--simplify`，默认 0.008 mm）；
+2. 贪心的最长段拟合，使用直线（弦距 ≤ `--tolerance`）或最小二乘圆（径向残差 ≤ `--tolerance`，扫掠角 < 175°）。圆通过 `2ax + 2by + c = x² + y²` 拟合，半径 `sqrt(c+a²+b²)`；
+3. 对孔和圆角使用整环圆拟合（`circle_fit`）。当整个环的径向残差低于 `--circle-tolerance` 时，`is_circle` 为真。
 
-Use the fitted result as evidence, not as truth:
+将拟合结果作为证据，而非真值：
 
-- **Lines** give real design directions and edges. Snap obvious cardinals/parallel families
-  after checking the residuals.
-- **Whole circles** (holes, bosses, corner holes) give reliable centres/diameters. Snap to
-  plausible nominal values only if the measured value and geometry support it; report the
-  departure.
-- **Many small local arcs of varying radius** usually means the original curve is a spline or an
-  offset curve, not a set of design arcs. Fitting arcs is still useful for a B-rep approximation,
-  but do not invent original "radii" from it. Fitting a spline (or building offset arcs) may be
-  cleaner; test the result against the mesh.
-- **Small rounds** are often 1.49 rather than 1.5 in these generated parts (the CAD kernel was
-  given a slightly smaller radius to avoid a degenerate corner). If the mesh supports 1.49 and
-  1.5 both, prefer the value that can actually be modelled and re-verify; state the difference.
+- **直线**给出真实的设计方向和边。检查残差后再将明显的正交/平行族吸附对齐。
+- **整圆**（孔、凸台、角孔）给出可靠的中心/直径。只有在测量值和几何形状支持时才吸附到合理的公称值；报告偏差。
+- **大量半径各异的小局部圆弧**通常意味着原始曲线是样条或偏置曲线，而不是一组设计圆弧。拟合圆弧仍有助于得到 B-rep 近似，但不要据此臆造原始“半径”。拟合样条（或构建偏置圆弧）可能更干净；用网格检验结果。
+- **小圆角**在这些生成的零件中常常是 1.49 而不是 1.5（CAD 内核被赋予了略小的半径以避免退化角）。如果网格同时支持 1.49 和 1.5，优先选择实际可建模的值并重新验证；说明差异。
 
-#### Organic, dense or scan-like meshes
+#### 有机、密集或扫描类网格
 
-A dense printed/organic model (for example a 3D Benchy with >200k triangles) can have hundreds of
-minor horizontal Z levels and thousands of tiny faces. `mesh_inspect.py` reports the major levels
-and suggested heights; treat them as starting points, not a feature list. Section cutting and
-line/arc fitting still run (often in about a second), but the resulting set of short lines and
-local arcs is an approximation of freeform geometry — **not** a set of nominal design radii or
-dimensions. Use sections for qualitative checks (where a hole/window exists, overall envelopes,
-layer thickness), and use independent mesh comparison for sign-off. A clean parametric CAD model
-of such an organic body is outside this skill's automatic scope: it needs spline/NURBS/loft
-modeling or a dedicated mesh-to-CAD tool, then verification with these scripts.
+一个高密度有机/扫描模型（例如三角形超过 200k）可能包含数百个微小的水平 Z 层级和数千个细小面。`mesh_inspect.py` 报告主要层级和建议高度；把它们当作起点，而不是特征列表。截面切割和直线/圆弧拟合仍可运行（通常约一秒），但得到的短线和局部圆弧集合只是自由曲面几何的近似——**不是**一组公称设计半径或尺寸。用截面做定性检查（孔/窗的位置、整体包络、层厚），并以独立的网格比较作为签核依据。对这种有机实体建立干净的参数化 CAD 模型超出本技能的自动化范围：需要样条/NURBS/放样建模或专用的 mesh-to-CAD 工具，然后用这些脚本验证。
 
-### 1.4 Text and engraving (only if requested)
+### 1.4 文本与雕字（仅在要求时）
 
-If the user wants underside/inlaid text:
+如果用户需要底部/嵌入文字：
 
-1. Locate its floor plane: often horizontal triangles at a small depth (for example z = 1 mm in
-   a base starting at z = 0).
-2. Extract the coplanar floor triangles, trace boundary loops, and treat the glyphs as a
-   separate 2D region; identify holes/counters (e.g. `o`, `e`, `©`).
-3. Either trace those loops as polygonal B-rep profiles (faithful to the mesh, more edges) or
-   identify the font/cap height/baseline/position and create text; verify area, bbox and IoU
-   against the mesh floor region.
-4. Add the engraving as a cut of measured depth from the base; check that the top face of the
-   cut is at the measured depth.
-5. Record the text outline method (trace vs font) and its accuracy. If the user excluded text,
-   do not quietly model it, and filter its region from surface comparisons.
+1. 定位其底面所在平面：通常是在较浅深度处的水平三角形（例如 z = 1 mm，底座从 z = 0 开始）。
+2. 提取共面的底面三角形，追踪边界环，将字形视为独立的 2D 区域；识别孔/封闭区（例如 `o`、`e`、`©`）。
+3. 既可以把这些环追踪为多边形 B-rep 轮廓（忠实于网格，边更多），也可以识别字体/大写高度/基线/位置并生成文字；用面积、bbox 和 IoU 对照网格底面区域进行验证。
+4. 将雕刻作为从底座开始的测量深度切削添加；检查切削的顶面位于测量深度处。
+5. 记录文字轮廓方法（追踪 vs 字体）及其精度。如果用户排除了文字，不要悄悄建模，并在表面比较中过滤其区域。
 
-### 1.5 Measurements table
+### 1.5 测量表
 
-Before modelling, write a table like:
+在建模之前，写一个如下形式的表：
 
-| Feature | Value | Evidence / method | Status |
+| 特征 | 数值 | 证据 / 方法 | 状态 |
 |---|---|---|---|
-| overall extents | 178 × 107.99 × 12.4 | bbox | measured |
-| base thickness | 9.0 | horizontal levels + sections | measured |
-| ... | ... | ... | measured / nominal / assumed |
+| 整体范围 | 178 × 107.99 × 12.4 | bbox | 实测 |
+| 底座厚度 | 9.0 | 水平层级 + 截面 | 实测 |
+| ... | ... | ... | 实测 / 公称 / 假定 |
 
-This table is the core of "reverse-engineering the dimensions" and becomes part of the final
-report. Keep the JSON section outputs alongside it.
+这张表是“反推尺寸”的核心，并成为最终报告的一部分。保留与之并列的 JSON 截面输出。
 
-## 2. Build with text-to-cad / build123d
+### 1.6 机器可读的测量包
 
-Follow the `cad` skill's model contract. Practical rules specific to reconstruction:
+对将由 AI 或参数化建模器消费的工作，建议把测量表写成 `measurement_package.py` 生成的
+JSON 包：它带有参考文件 SHA-256、单位、坐标系、包络、水平层和截面摘要，并提供与上表
+对应的 `features` 数组。每个特征用 `id`、`value`、`unit`、`status`
+（`measured/derived/fitted/nominal/assumed`）、`method`、`source` 记录；模型参数直接引用
+这些特征，避免另抄数字。字段与验收约定见 `references/measurement-contract.md`；Schema 在
+`schemas/measurement-package.schema.json`。包只描述参考和尺寸，不生成特征树。
 
-- Put all measured constants at the top of the model script; derive features from them.
-- Preserve the STL world frame by default. If you center or move it, report the exact transform.
-- Prefer clean analytic primitives for identified features (lines, arcs, circles) and use fitted
-  lines/arcs/splines only where the shape is genuinely freeform. Keep the feature count sane.
-- Fuse separate components only where the reference is one body (for example rail onto base),
-  then label the resulting bodies. Do not merge marking stripes that are separate in the STL.
-- Rounds/fillets:
-  - OCC refuses a fillet whose radius equals a wall height or the adjacent plan radius (e.g.
-    0.4 mm round on a 0.4 mm stripe; 1.5 mm round around a 1.5 mm plan corner). Try 0.01 mm
-    smaller and record it; a 0.01 mm deviation is usually far below the STL tessellation. Verify.
-  - OCC fillets follow tangent-continuous edge chains. If the reference stops a fillet at a
-    tangent vertex while leaving the continuation sharp, OCC may over-round. Options: construct
-    the continuation separately, or apply the fillet and restore over-cut material with a boolean
-    from the pre-fillet body. Any restore box must be tested by surface sampling; over-restoring
-    can remove a legitimate end blend.
-  - The fillet builder can report `Build()` done while `BRepCheck_Analyzer` marks the shape
-    invalid. Try a direct OCP `BRepFilletAPI_MakeFillet` + `ShapeFix_Shape`, then check validity,
-    volume and the final surface comparison. Sometimes the geometry is right except for the
-    check; sometimes ShapeFix creates legal but slightly different transitions — verify.
-  - Small faces and short edges near where a round meets a corner can break STL tessellation
-    later. Inspect `check_brep.py`'s tiny-face/short-edge report; a slightly different radius
-    (for example 1.48 instead of 1.49) can fix an export gap at negligible cost. Document it.
-- Use `bd.Face`/`Wire`/`Solid.extrude` or the project's existing patterns; keep the model
-  deterministic. Label bodies. Export only after the final geometry is valid.
+## 2. 使用 text-to-cad / build123d 建模
 
-## 2.5 Hand-off to Blender or another external modeller
+遵循 `cad` 技能的模型约定。重建特有的实用规则：
 
-The measured form of an organic or dense part is often a section profile, not a handful of tidy
-parameters. Before a Blender (or Rhino/CAD) session:
+- 将所有测量常量放在模型脚本顶部；由它们派生特征。
+- 默认保留 STL 的世界坐标系。若居中或移动，报告精确的变换。
+- 对已识别的特征优先使用干净的解析基本体（直线、圆弧、圆），仅在形状确实自由曲面时使用拟合的直线/圆弧/样条。保持特征数量合理。
+- 仅在参考为单一实体处融合独立组件（例如导轨到基座），然后标注结果实体。不要把 STL 中独立的标记条纹合并。
+- 圆角：
+  - 当圆角半径等于壁高或相邻平面半径时，OCC 会拒绝（例如 0.4 mm 条纹上的 0.4 mm 圆角；1.5 mm 平面角周围的 1.5 mm 圆角）。尝试小 0.01 mm 并记录；0.01 mm 偏差通常远低于 STL 三角化误差。验证。
+  - OCC 圆角沿切线连续的边链延伸。如果参考在相切顶点处终止圆角而让后续部分保持尖角，OCC 可能过度倒圆。选项：单独构造后续部分，或先应用圆角再用布尔从圆角前实体恢复被切掉的材料。任何恢复盒都必须用表面采样测试；过度恢复可能移除合法的端部过渡（blend）。
+  - 圆角构建器可能报告 `Build()` done 而 `BRepCheck_Analyzer` 将形状标记为无效。尝试直接使用 OCP `BRepFilletAPI_MakeFillet` + `ShapeFix_Shape`，然后检查有效性、体积和最终表面比较。有时几何是对的只是检查不过；有时 ShapeFix 生成合法但略有不同的过渡——需验证。
+  - 圆角遇到角部处的小面和短边可能后来破坏 STL 三角化。检查 `check_brep.py` 的微小面/短边报告；略为不同的半径（例如 1.48 而不是 1.49）可在极小代价下修复导出间隙。记录下来。
+- 使用 `bd.Face`/`Wire`/`Solid.extrude` 或项目现有模式；保持模型确定性。标注实体。仅在最终几何有效后再导出。
 
-1. Run `export_reference.py` at feature levels and at heights chosen to follow topology changes.
-   The JSON carries the envelope, the major levels and the ordered outer/hole rings; `--svg-dir`
-   writes one reference sheet per slice. Raw rings are usable as Blender curves or loft guides;
-   line/arc fits in `mesh_sections.py` remain hypotheses.
-2. Add measured feature dimensions (hole centres/radii, slot widths, wall thickness, chimney
-   radius profiles and so on) with their source and confidence. A section at one height is not
-   a complete feature definition.
-3. Import the curves with `blender_import_reference.py` (scene units mm) or recreate them from
-   the JSON. Build component by component; stop lofts where topology changes. Do not loft the
-   largest outer loop through an open deck, window row or a merging superstructure.
-4. If the goal is a **finished watertight Blender mesh** and the source STL is available, an
-   optional reference-guided remesh (`blender_reference_remesh.py`: voxel remesh, shrinkwrap to
-   the source, triangulate, collapse-decimate, cleanup) is often the practical production route.
-   It is a dense, source-constrained retopology — not a feature tree, not editable quads, and not
-   a reconstruction from scalar measurements alone. Say so in the report. The Benchy test (voxel
-   0.15 mm + decimate 0.2) gave a 205,794-triangle watertight asset: extent error ≤0.005 mm,
-   volume +0.0247%, 14 feature-safe section IoU 0.9960–0.9999, 100k-samples mean 0.0018 mm,
-   p99 0.0484 mm, max 0.3169 mm localized at thin edges.
-5. Verify the Blender STL with `mesh_inspect.py` and `compare_mesh.py`; if the world frame is
-   preserved, use `--align none` rather than letting bbox alignment hide a missing flare. For
-   organic remeshes choose **feature-safe** heights; exact major feature planes can be
-   misleading (Benchy z=8.5 exact IoU 0.642 vs 0.99993/0.99455 at 8.4/8.6; z=24.611 0.987 vs
-   ~0.997 at 24.5/24.7). Report exact-plane values separately as diagnostics.
-6. State omitted features, simplifications and the retopology method. A reference-curve scene or
-   blockout is not a finished reverse-engineered model; a dense retopology is a finished mesh,
-   not a parametric feature reconstruction.
+## 3. 验证：三个独立层次
 
-See `references/blender.md` for the detailed workflow and the Benchy validation record.
+### 3.1 B-rep 层（`check_brep.py`，在 CAD 内核环境中）
 
-## 3. Verify: three independent layers
+- STEP 重新导入：`is_valid`、实体数、无效实体、壳、面/边；实体体积；包围盒；实体体积之和 vs 报告的形体体积。
+- 微小面/短边计数/阈值；它们有助于预测三角化问题，而非几何正确性。
+- 可选的 STL 顶点到 B-rep 的距离（`--stl reference.stl`）。对有意省略的特征使用排除盒。报告 min/median/p95/p99/max、超阈值计数及最差坐标。**不要把很小的顶点最大值当作完整验证**——它忽略了顶点之间的表面。
+- 导出精细的候选 STL（`--stl-out candidate.stl`，或 `cad export id candidate.stl --tolerance 0.005`）用于网格比较。
 
-### 3.1 B-rep level (`check_brep.py`, in the CAD kernel environment)
+### 3.2 独立网格层（`compare_mesh.py`）
 
-- STEP re-import: `is_valid`, number of solids, invalid solids, shells, faces/edges; solid
-  volumes; bounds; sum-of-solids volume vs reported shape volume.
-- Tiny face/short edge counts/thresholds; they help predict tessellation trouble, not geometry
-  correctness.
-- Optional STL vertex distances to the B-rep (`--stl reference.stl`). Use exclusion boxes for
-  intentionally omitted features. Report min/median/p95/p99/max, threshold counts and the worst
-  coordinates. **Do not treat a small vertex max as full validation** — it ignores surfaces
-  between vertices.
-- Export a fine candidate STL (`--stl-out candidate.stl`, or `cad export id candidate.stl
-  --tolerance 0.005`) for the mesh comparison.
+这是独立的检查，参照一个独立编写的验证脚本；使用生成模型的同一套代码会变成自检。它使用 trimesh、shapely 和 scipy：
 
-### 3.2 Independent mesh level (`compare_mesh.py`)
+- **包络/质量**：bounds、extents、体积、面积、组件计数、水密性。报告差值；注意参考 STL 的面积/体积是三角面近似，并且可能包含有意省略的特征。
+- **组件体积**（按体积降序匹配）。零/近零体积的碎片组件会被报告并从匹配中排除；实体数量的变化绝不会被悄悄忽略。
+- **水平截面**：在选定高度上的面积、交/并、多边形 IoU。选择特征中部高度，而不是顶点平面（脚本会警告）。对于大型多实体装配，选择能命中关注层的高度。典型重建目标：IoU ≥ 0.995；小层和很粗的 STL 三角化自然会低一些。根据零件尺寸和公差调整；0.4 mm 漆层上 0.99 的 IoU 可能已经足够好。
+- **表面距离**：按面积加权随机采样、双向，使用 trimesh 中的精确点到三角形距离（`closest_point`）。每个方向 100 000 个样本是良好的默认值；仅在需要时增加。对有意省略的特征使用 `--exclude-box`。报告 mean、p95、p99、max，以及超过阈值的计数（默认 0.05、0.1、0.5 mm）。mean/p99 描述整体；**max 和计数用于定位局部缺陷**。始终检查 max 出现在哪里。
+- **对齐**：默认 `--align bbox` 按包围盒中心差平移候选体。这对形状比较很方便，但可能掩盖相对于参考的平移误差。如果坐标系是必须的（位置敏感），用 `--align none` 重跑并报告偏移量。排除盒和截面高度使用参考坐标系。
+- **解读**：距离是对采样三角形测量的。参考 STL 自身的三角化会给数值带来正的下限。如果候选 STL 不水密或有碎片壳，判断它是有效 B-rep 的三角化/T 型结（T-junction）伪影，还是真正开放的壳；检查 B-rep，尝试另一个 STL 公差，并报告发现。不要悄悄修复掉或忽略它。
 
-This is the separate check, modelled after an independently written verification script; using
-the same code that generated the model would be a self-check. It uses trimesh, shapely and
-scipy:
+#### 快速验证阶梯与耗时
 
-- **Envelope/mass**: bounds, extents, volume, area, component counts, watertightness. Report
-  deltas; note that reference STL area/volume are faceted approximations and may include
-  deliberately omitted features.
-- **Component volumes** (matched by descending volume). Zero/near-zero volume sliver components
-  are reported and excluded from matching; a change in solid-body count is never silently
-  ignored.
-- **Horizontal sections** at chosen heights: area, intersection/union, polygon IoU. Choose
-  mid-feature heights, not vertex planes (the script warns). For large multi-body assemblies,
-  select heights that hit the interesting layers. Typical reconstruction target: IoU ≥ 0.995;
-  small layers and very coarse STL tessellation can naturally be lower. Adjust to the parts'
-  dimensions and tolerance; a 0.99 IoU at a 0.4 mm paint layer may be more than good enough.
-- **Surface distance** by area-weighted random samples, both directions, using exact
-  point-to-triangle distance in trimesh (`closest_point`). 100 000 samples per direction is a
-  good default; more only if needed. Use `--exclude-box` for consciously omitted features. Report
-  mean, p95, p99, max, and counts above thresholds (0.05, 0.1, 0.5 mm by default). The mean/p99
-  describe the bulk; **max and counts locate local defects**. Always inspect where the max is.
-- **Alignment**: default `--align bbox` translates the candidate by bounding-box centre
-  difference. This is convenient for shape comparison but can hide translation errors relative to
-  the reference. If the frame is required (position-critical), rerun with `--align none` and
-  report the shift. Exclusion boxes and section heights are in the reference frame.
-- **Interpretation**: distance is measured to sampled triangles. A reference STL's own
-  tessellation puts a positive floor under the numbers. If the candidate STL is not watertight
-  or has sliver shells, determine whether it is a tessellation/T-junction artifact of a valid
-  B-rep or a real open shell; check the B-rep, test another STL tolerance, and report the
-  finding. Do not silently repair it away or ignore it.
+使用分层协议，而不是每次编辑都运行最昂贵的检查：
 
-#### Fast verification ladder and timings
+1. **预检（秒级）：** `mesh_inspect.py`；预期的实体数量/体积/包络；为信息量选择 2-3 个截面（每个厚层一个，远离顶点平面）；如果已有 STEP，运行 `check_brep.py`。这能以较低成本发现比例/单位错误、组件数量错误和明显几何错误。`mesh_inspect` 默认会截断过长的组件/层级表；JSON 保留全部。
+2. **快速独立比较（秒级）：** `compare_mesh.py --quick`（每向 20k 面积加权样本，最多 4 个自动截面）或针对性的 `--sections a,b,c --samples 20000`。对一次迭代而言，这通常足以判断某次改动是否降低了局部误差。
+3. **分诊：** 如果存在离群点，定位它（坐标/特征），检查它是真实几何错误、假设，还是 STL 三角化伪影。在该特征附近使用明确的截面，为有意省略使用针对性的排除盒，或从装配中提取/比较相关实体（整装配比较昂贵且掩盖责任归属）。
+4. **最终签核（数十秒）：** 使用明确的关键截面和每向 100k 样本的完整配置；顶点到 B-rep 的残差；B-rep 有效性；可视化快照；对交付文件重新导出并重跑。不要把快速通过当作最终结果。
 
-Use a tiered protocol instead of running the most expensive check at every edit:
+测试环境中的验证规模示例（墙钟时间；仅供参考）：
 
-1. **Preflight (seconds):** `mesh_inspect.py`; the expected body count/volume/envelope; 2-3
-   sections chosen for information (one per thick layer, away from vertex planes); `check_brep.py`
-   if a STEP exists. This catches scale/unit mistakes, wrong component counts and gross geometry
-   errors cheaply. `mesh_inspect` caps long component/level tables by default; JSON keeps all.
-2. **Quick independent comparison (seconds):** `compare_mesh.py --quick` (20k area-weighted
-   samples each way, up to 4 auto sections) or a targeted `--sections a,b,c --samples 20000`.
-   For an iteration, this is usually enough to see whether a change moved the local error.
-3. **Triage:** if an outlier exists, localize it (coordinates/feature), inspect whether it is a
-   real geometry error, assumption, or STL tessellation artifact. Use an explicit section near
-   the feature, a targeted exclusion box for intentional omissions, or extract/compare the
-   relevant body from an assembly (whole-assembly comparisons are expensive and hide blame).
-4. **Final sign-off (tens of seconds):** full profile with explicit key sections and 100k samples
-   each way; vertex residuals to the B-rep; B-rep validity; visual snapshots; re-export and re-run
-   for the delivered files. Do not treat a quick pass as final.
-
-Validation-scale examples from the test environment (wall time; indicative only):
-
-| case | mesh | inspection | sections | independent compare |
+| 案例 | 网格 | 检查 | 截面 | 独立比较 |
 |---|---|---|---|---|
-| multi-part assembly | 291k triangles, 116 bodies | ~1.5 s | <1 s for 2 random bodies × 3 heights | 20k samples × 2 directions, 3 sections: 2–3 s per body |
-| dense organic part | 225k triangles, 1 body | ~1 s | 4 slices, 0.15/8.5/15/30 mm: ~1.1 s each pair | 20k samples × 2 directions + 4 sections: ~5 s; 100k: ~23 s |
-| B-rep check | 55 MB STEP, 22.5k faces | ~16 s (import included) | n/a | n/a |
+| 多零件装配 | 291k 个三角形，116 个实体 | ~1.5 s | 2 个随机实体 × 3 个高度：<1 s | 20k 样本 × 2 方向，3 个截面：每实体 2–3 s |
+| 密集有机零件 | 225k 个三角形，1 个实体 | ~1 s | 4 个切片，0.15/8.5/15/30 mm：每对约 1.1 s | 20k 样本 × 2 方向 + 4 截面：约 5 s；100k：约 23 s |
+| B-rep 检查 | 55 MB STEP，22.5k 个面 | ~16 s（含导入） | n/a | n/a |
 
-The comparison time scales roughly with sample count and candidate face count. Bulk
-`closest_point` calls can exceed trimesh's memory limit on dense 30k–80k-face candidate STLs at
-100k samples; `compare_mesh.py` now queries in batches (`--distance-batch-size`, default 20k with
-automatic split on MemoryError), so expect a full 100k pass on such meshes to take tens of
-seconds. For iteration use `--quick`/20k, and consider exporting the candidate STL at a coarser
-tolerance when sub-0.01 mm tessellation is unnecessary. Failure to complete is not a geometry
-failure; check the log and arguments. Inspection/section scripts are not the bottleneck;
-reconstruction reasoning, nominal decisions and iterative trials are.
-For very large assemblies, sample relevant bodies and targeted sections rather than every shell.
-Not yet implemented but useful future improvements: parallel sampling, adaptive spatial sampling,
-and automatic grouping of marking layers with their base. Do not claim those exist.
+比较时间大致随样本数和候选面数增长。在密集的 30k–80k 面候选 STL 上以 100k 样本进行批量 `closest_point` 调用可能超过 trimesh 的内存限制；`compare_mesh.py` 现在分批查询（`--distance-batch-size`，默认 20k，遇到 MemoryError 自动拆分），因此在这类网格上完成一次完整的 100k 运行预计需要数十秒。迭代时使用 `--quick`/20k，并考虑在不需要亚 0.01 mm 三角化时以更粗的公差导出候选 STL。无法完成不是几何失败；检查日志和参数。检查/截面脚本不是瓶颈；重建推理、公称值决策和迭代试错才是。对于非常大的装配，抽取相关实体和目标截面，而不是每个壳。尚未实现但有用的未来改进：并行采样、自适应空间采样，以及标记层与基底的自动分组。不要宣称这些已存在。
 
-### 3.3 Visual
+### 3.3 视觉检查
 
-Use the `cad` skill snapshots (top, iso, bottom if relevant) and compare against the reference.
-Visual checks catch things metrics hide: flipped markings, a missing slot, wrong body labelling,
-a mirrored feature, or a sharp edge that should be rounded. Numeric verification cannot judge
-intent.
+使用 `cad` 技能的快照（顶部、等轴测、必要时底部）并与参考比较。视觉检查能发现指标掩盖的问题：翻转的标记、缺失的槽、错误的实体标注、镜像的特征，或本应倒圆的尖边。数值验证无法判断意图。
 
-### 3.4 Iteration and exit criteria
+### 3.4 迭代与退出标准
 
-When a metric fails:
+当指标失败时：
 
-1. Recompute from the exported final files, not only the in-memory shape.
-2. Localize the outliers (coordinates/face) and classify:
-   - measurement/fitting error (section fit, wrong height, spline/arc),
-   - nominal/assumption error,
-   - missing/wrong modeled feature or fillet,
-   - tessellation artifact (B-rep fine, STL mesh inconsistent; test another tolerance),
-   - intentional omission/exclusion not applied.
-3. Fix real geometry; if intentional, document. Re-export and rerun **both** vertex and mesh
-   checks.
-4. Do not make acceptance thresholds looser just to pass. If the user's tolerance is stricter
-   than the achievable fidelity, report the gap.
+1. 从导出的最终文件重新计算，而不仅是内存中的形状。
+2. 定位离群点（坐标/面）并分类：
+   - 测量/拟合错误（截面拟合、高度错误、样条/圆弧），
+   - 公称值/假设错误，
+   - 缺失/错误的建模特征或圆角，
+   - 三角化伪影（B-rep 正常，STL 网格不一致；尝试另一个公差），
+   - 未应用有意的省略/排除。
+3. 修复真实几何；如果有意的，记录下来。重新导出并重跑**两项**顶点和网格检查。
+4. 不要为了让结果通过而放宽验收阈值。如果用户的公差比可达到的保真度更严，报告差距。
 
-Suggested default exit gates (scale to size and stated tolerance):
+建议的默认退出门槛（按尺寸和声明的公差调整）：
 
-- B-rep valid; expected solid components; no unexplained body/volume differences.
-- 0 unexplained STL-vertex outliers above ~0.05 mm; median/p99 well below; exclusions recorded.
-- Mesh sections IoU typically ≥ 0.995; surface mean ≈ ≤ 0.01 mm, p99 ≤ 0.05 mm; any max outlier
-  above ~0.05 mm localized and explained.
-- Raw STL export quality noted (watertight/slivers); if not watertight, B-rep validity confirmed
-  and the limitation described.
-- Intentional omissions explicitly excluded and not counted as passes.
+- B-rep 有效；实体组件符合预期；没有无法解释的实体/体积差异。
+- 在约 0.05 mm 以上没有无法解释的 STL 顶点离群点；median/p99 远低于此；排除项已记录。
+- 网格截面 IoU 通常 ≥ 0.995；表面 mean ≈ ≤ 0.01 mm，p99 ≤ 0.05 mm；任何高于约 0.05 mm 的 max 离群点都已定位并解释。
+- 记录原始 STL 导出质量（水密/碎片）；若不水密，确认 B-rep 有效性并说明限制。
+- 有意的省略被明确排除，且不计为通过。
 
-## 4. Report
+## 4. 报告
 
-Use `report-template.md`. Include: scope/exclusions, input/reference identity, assumed units and
-coordinate handling, measurement table with evidence status, build approach and any departures
-(effective fillet radii, fitted vs nominal), all verification tables with exact commands/options,
-outlier analysis, timings (wall and compute separately), deliverable paths and known limitations.
-If only an STL was verified, say so; if the STEP was verified separately, say which file the
-numbers apply to.
+使用 `report-template.md`。包括：范围/排除项、输入/参考身份、假定的单位和坐标处理、带证据状态的测量表、建模方法及任何偏离（实际圆角半径、拟合 vs 公称）、所有带精确命令/选项的验证表、离群点分析、耗时（墙钟与计算分别列出）、交付路径和已知限制。如果只验证了 STL，要说明；如果 STEP 被单独验证，说明这些数字适用于哪个文件。
 
-## 5. Timing and effort accounting
+## 5. 时间与投入核算
 
-Log at least: start (when the task arrived), measurement started/finished, model build attempts
-(count and failures), final build compute time (from the CAD/command output), verification
-compute time, report write time, finish. Distinguish wall-clock elapsed (including waiting for
-tool responses, user clarifications and thinking) from kernel compute. A four-hour session can
-contain only seconds of geometry kernel work; label it honestly.
+至少记录：开始（任务到达时）、测量开始/结束、模型构建尝试（次数和失败）、最终构建计算时间（来自 CAD/命令输出）、验证计算时间、报告撰写时间、结束。区分墙钟经过时间（包括等待工具响应、用户澄清和思考）与内核计算时间。一个四小时的会话可能只包含几秒钟的几何内核工作；如实标注。
 
-## 6. What is not automatic
+## 6. 哪些环节不能自动化
 
-- Feature recognition and parametric design intent: line/arc fitting gives geometry, not an
-  engineering feature tree. Choosing which arcs are design features, what nominal sizes are
-  intended, how to break a part into features, and how to fillet reliably remain human/agent
-  decisions.
-- Multi-body semantics: splitting a STL into bodies is automatic; deciding which paint, label or
-  insert shells form one semantic product is not. Record the population/grouping rule, and do not
-  present one body's verification as verification of the whole product.
-- General freeform surfaces, organic shapes and scans: profile fitting and B-rep reconstruction
-  may need splines, many sections or a different approach (remeshing, reverse-engineering tools);
-  this skill's relative success is highest on prismatic/rounded mechanical parts. Verification of
-  a complex organic part is feasible and fast once a candidate exists. For a finished Blender
-  mesh, the optional reference-guided remesh helper uses the source surface and labels the result
-  as a dense retopology, not as recovered features.
-- Threads, gears, knurling, springs, sweeps, lofted transition surfaces and text: expect
-  dedicated modelling and verification; do not approximate them silently with a simplified blob.
-- Optimisation of every parameter against millions of points: feasible but a different
-  workflow; scripts here focus on measurement and honest verification.
-- The verification layer can prove sensitivity but not that you rebuilt the part: verifying a
-  pre-existing candidate (for example an earlier reconstruction) is a valid use of
-  `compare_mesh.py`, but the report must say it was not rebuilt by the current model script.
+- 特征识别与参数化设计意图：直线/圆弧拟合得到的是几何，而不是工程特征树。选择哪些圆弧是设计特征、意图的公称尺寸是什么、如何把零件拆成特征、如何可靠地倒圆，仍然是人/智能体的决策。
+- 多实体语义：把 STL 拆成实体是自动的；判断哪些漆层、标签或嵌件壳共同构成一个语义产品则不是。记录总体/分组规则，不要把单个实体的验证呈现为整个产品的验证。
+- 一般自由曲面、有机形状和扫描：轮廓拟合和 B-rep 重建可能需要样条、更多截面或不同方法（重网格化、逆向工程工具）；本技能的相对成功率在棱柱/带圆角的机械零件上最高。一旦有候选体，复杂有机零件的验证是可行且快速的。
+- 螺纹、齿轮、滚花、弹簧、扫掠、放样过渡面和文字：预期需要专门的建模和验证；不要用一个简化的团块悄悄近似它们。
+- 对每个参数在数百万点上做优化：可行但属于不同的工作流；这里的脚本聚焦于测量和诚实的验证。
+- 验证层能证明敏感性，但不能证明你重建了这个零件：验证一个预先存在的候选体（例如早期的重建结果）是 `compare_mesh.py` 的合法用法，但报告必须说明它并非由当前模型脚本重建。

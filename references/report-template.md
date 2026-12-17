@@ -1,91 +1,82 @@
-# STL → CAD reconstruction report template
+# STL → CAD 重建报告模板
 
-Fill every section; delete none of the "Exclusions" or "Limitations" sections. Numbers must come
-from the final exported files. Use "—" for not applicable; never leave out a known failure.
+填写每个部分；不要删除任何“排除项”或“局限性”部分。数字必须来自最终导出的文件。不适用时填写“—”；绝不要省略已知的失败。
 
 ```markdown
-# <Part name> — STL reconstruction report
+# <零件名称> — STL 重建报告
 
-## Scope and contract
-- Source STL: <path> (<triangles>, <unique vertices>, <n> closed components)
-- Requested deliverable: <parametric model / STEP / STL / ...>
-- Units: <assumed mm / verified by ...>
-- Coordinate handling: <preserved STL frame / translated by ...>
-- Included features: <...>
-- Exclusions: <none / underside text, ...; reason and exact box>
-- Numerical acceptance tolerance: <user-stated or default used>
+## 范围与约定
+- 源 STL：<path>（<triangles>，<unique vertices>，<n> 个闭合组件）
+- 请求的交付物：<参数化模型 / STEP / STL / ...>
+- 单位：<假定为 mm / 验证依据 ...>
+- 坐标处理：<保留 STL 坐标系 / 平移 ...>
+- 包含的特征：<...>
+- 排除项：<无 / 底部文字，...；原因及确切的盒子>
+- 数值验收公差：<用户指定或采用的默认值>
 
-## Timing
-| phase | wall clock (start–end) | active compute / notes |
-|---|---|---:|
-| inspect | ... | ... |
-| measure/fit | ... | ... |
-| build attempts | ... | final cold/warm build ... |
-| verification | ... | ... |
-| report | ... | ... |
-- Total wall clock: ...
-- Iterations and what took the time: ...
+## 耗时
+| 阶段 | 实际耗时（开始–结束） | 有效计算 / 备注 |
+|---|---:|---|
+| 检查 | ... | ... |
+| 测量/拟合 | ... | ... |
+| 构建尝试 | ... | 最终冷/热构建 ... |
+| 验证 | ... | ... |
+| 报告 | ... | ... |
+- 总实际耗时：...
+- 迭代次数及时间消耗点：...
 
-## Measurements and assumptions
-| feature | value (used) | measured evidence / method | status |
+## 测量与假设
+| 特征 | 数值（采用值） | 测量证据 / 方法 | 状态 |
 |---|---|---|---|
-| extents | ... | bbox | measured |
-| ... | ... | section at z=..., line/arc/circle fit | measured / nominal / assumed |
+| 范围尺寸 | ... | 包围盒 | 实测 |
+| ... | ... | z=... 处截面，直线/圆弧/圆拟合 | 实测 / 名义 / 假定 |
 
-Assumptions and departures from the measurement (with reason):
+假设及与测量结果的偏离（及原因）：
 - ...
 
-## Reference inspection
-- envelope/volume/area; component volumes; watertight; feature levels; slivers/tiny faces.
-- key sections used and why they are outside fillet/vertex planes.
+## 参考模型检查
+- 包络/体积/面积；组件体积；水密性；特征水平层；薄片/微小面。
+- 采用的关键截面，以及它们为何位于圆角/顶点平面之外。
 
-## Model
-- script path, document id, body labels and counts; parameters at top of script.
-- effective fillet/round/engraving values vs nominal; any special handling (tangent chains,
-  ShapeFix, restoration boxes); deliberate simplifications.
-- exported files and sizes; labels preserved or lost on export.
+## 模型
+- 脚本路径、document id、实体标签及数量；脚本顶部的参数。
+- 实际采用的圆角/倒圆/雕刻值 vs 名义值；任何特殊处理（相切链、ShapeFix、恢复盒）；有意简化。
+- 导出文件及大小；导出时标签是保留还是丢失。
 
-## Verification (run on final exports)
+## 验证（在最终导出文件上运行）
 ### B-rep
-- STEP: valid?, solid count, invalid solids, shells, faces/edges, volume, bbox.
-- tiny faces/short edges and whether they matter.
-- vertex residuals (if STL supplied): unique/kept/measured, excluded, min/median/p95/p99/max,
-  counts >0.01/0.05/0.1/0.5 mm, worst coordinates.
+- STEP：有效？、实体数量、无效实体、壳体、面/边、体积、包围盒。
+- 微小面/短边及其影响。
+- 顶点残差（如果提供了 STL）：唯一/保留/已测量、已排除、min/median/p95/p99/max、计数 >0.01/0.05/0.1/0.5 mm、最差坐标。
 
-### Independent mesh comparison
-- commands and options (alignment, exclusions, section heights, samples, seed).
-- component counts and volumes (reference, candidate, delta; sliver note).
-- sections table: z, reference/candidate area, delta, IoU, warnings.
-- surface distance table: direction, count, mean, p95, p99, max, outlier counts.
-- candidate raw mesh watertight/slivers; B-rep validity; whether a phantom mesh issue was
-  distinguished from a real geometry error.
+### 独立网格对比
+- 命令和选项（对齐、排除、截面高度、采样数、种子）。
+- 组件数量和体积（参考、候选、差值；薄片说明）。
+- 截面表：z、参考/候选面积、差值、IoU、警告。
+- 表面距离表：方向、数量、均值、p95、p99、最大值、离群值计数。
+- 候选原始网格的水密性/薄片；B-rep 有效性；是否将虚假网格问题与真实几何错误区分开。
 
-### Visual
-- snapshots reviewed (top/iso/bottom); anything notable.
+### 可视化
+- 已审查的快照（顶视/等轴测/底视）；任何值得注意的地方。
 
-## Outliers / failure analysis
-- Each outlier > tolerance: location, feature, classification (measurement assumption, modeling
-  error, tessellation artifact, intentional omission), action taken.
-- Residual accepted limitations; what would be needed to close them.
+## 离群值 / 失败分析
+- 每个超过公差的离群值：位置、特征、分类（测量假设、建模错误、三角化伪影、有意省略）、采取的措施。
+- 残留的可接受局限；关闭这些局限需要什么。
 
-## Result and limitations
-- Pass/fail against the agreed tolerance with evidence.
-- Intentional omissions and what was not verified.
-- Units/coordinate caveats; mesh tessellation floor; any features not reconstructed.
-- Deliverable paths and a short reproduction command list.
+## 结果与局限
+- 对照约定公差的通过/失败结果及证据。
+- 有意省略项及未验证的内容。
+- 单位/坐标注意事项；网格三角化下限；任何未重建的特征。
+- 交付物路径和简短的复现命令列表。
 
-## Files
-| path | description |
+## 文件
+| 路径 | 说明 |
 |---|---|
 | ... | ... |
 ```
 
-## Notes
+## 说明
 
-- Keep the report factual: mention exact exclusions, values and tolerance. If a user requested
-  omission of an engraving, the comparison numbers must be read together with that statement.
-- If the comparison shows a large local max, do not round it away; include the coordinates and
-  explain whether it is real. Include both the vertex result and the surface-sampled result: they
-  answer different questions.
-- If the output is only a STEP and no candidate STL was made, say the mesh-level verification was
-  not run (and preferably run it before signing off).
+- 报告应保持实事求是：写明确切的排除项、数值和公差。如果用户要求省略某处雕刻，对比数字必须与该说明结合阅读。
+- 如果对比显示很大的局部最大值，不要把它四舍五入掉；给出坐标并解释它是否真实。同时包含顶点结果和表面采样结果：它们回答的是不同的问题。
+- 如果输出只有 STEP 而没有生成候选 STL，说明未进行网格级验证（最好在签核前运行它）。
